@@ -1,0 +1,126 @@
+
+/* SiteSpring Digital Studio - Premium Design */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #080d18;
+  color: #ffffff;
+  line-height: 1.6;
+}
+
+header {
+  background: #101827;
+  padding: 22px 8%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.logo {
+  font-size: 25px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+nav a {
+  color: #ffffff;
+  text-decoration: none;
+  margin-left: 20px;
+  transition: color 0.3s;
+}
+
+nav a:hover {
+  color: #4385f5;
+}
+
+.hero {
+  text-align: center;
+  padding: 120px 20px;
+  background: linear-gradient(135deg, #101827, #172d50);
+}
+
+.hero h1 {
+  font-size: 48px;
+  margin-bottom: 20px;
+}
+
+.hero p {
+  color: #c5d3e8;
+  font-size: 19px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 15px 28px;
+  margin-top: 20px;
+  background: #4385f5;
+  color: white;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.btn:hover {
+  background: #2865d8;
+}
+
+section {
+  padding: 65px 8%;
+  text-align: center;
+}
+
+section h2 {
+  font-size: 32px;
+  margin-bottom: 30px;
+}
+
+.services {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.service {
+  background: #151f30;
+  padding: 30px;
+  border-radius: 12px;
+  border: 1px solid #263750;
+}
+
+.service h3 {
+  color: #4385f5;
+  margin-bottom: 12px;
+}
+
+footer {
+  padding: 30px;
+  text-align: center;
+  background: #101827;
+  color: #aab5c5;
+}
+
+@media (max-width: 600px) {
+  header {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  nav a {
+    margin: 8px;
+  }
+
+  .hero h1 {
+    font-size: 34px;
+  }
+}
