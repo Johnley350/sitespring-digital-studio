@@ -1,320 +1,141 @@
 
-<!DOCTYPE html>
+
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="SiteSpring Digital Studio creates modern, professional websites for growing businesses.">
-  <title>SiteSpring Digital Studio | Websites That Grow Your Business</title>
-
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html { scroll-behavior: smooth; }
-
-    body {
-      font-family: Arial, Helvetica, sans-serif;
-      color: #172033;
-      background: #ffffff;
-      line-height: 1.6;
-    }
-
-    a { text-decoration: none; color: inherit; }
-
-    .container {
-      width: min(1120px, 90%);
-      margin: auto;
-    }
-
-    header {
-      background: #fff;
-      border-bottom: 1px solid #edf0f4;
-      position: sticky;
-      top: 0;
-      z-index: 10;
-    }
-
-    nav {
-      min-height: 76px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-    }
-
-    .logo {
-      font-size: 25px;
-      font-weight: 800;
-      color: #1768d5;
-      letter-spacing: -1px;
-    }
-
-    .nav-links {
-      display: flex;
-      gap: 30px;
-      align-items: center;
-      font-size: 14px;
-      font-weight: 600;
-      color: #475467;
-    }
-
-    .nav-links a:hover { color: #1768d5; }
-
-    .button {
-      display: inline-block;
-      background: #1768d5;
-      color: white;
-      padding: 13px 23px;
-      border-radius: 7px;
-      font-weight: 700;
-      font-size: 14px;
-      transition: .2s;
-    }
-
-    .button:hover {
-      background: #1054b3;
-      transform: translateY(-2px);
-    }
-
-    .hero {
-      padding: 110px 0 100px;
-      background: linear-gradient(135deg, #f5f9ff, #ffffff);
-      text-align: center;
-    }
-
-    .eyebrow {
-      color: #1768d5;
-      font-weight: 700;
-      font-size: 13px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      margin-bottom: 18px;
-    }
-
-    h1 {
-      font-size: clamp(40px, 6vw, 68px);
-      line-height: 1.08;
-      letter-spacing: -2.5px;
-      max-width: 850px;
-      margin: 0 auto 22px;
-    }
-
-    .hero p {
-      color: #667085;
-      font-size: 18px;
-      max-width: 620px;
-      margin: 0 auto 32px;
-    }
-
-    .section { padding: 85px 0; }
-
-    .section-heading {
-      text-align: center;
-      max-width: 650px;
-      margin: 0 auto 45px;
-    }
-
-    .section-heading h2 {
-      font-size: 36px;
-      letter-spacing: -1px;
-      margin-bottom: 12px;
-    }
-
-    .section-heading p { color: #667085; }
-
-    .services {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 22px;
-    }
-
-    .service-card {
-      padding: 30px;
-      border: 1px solid #e9edf3;
-      border-radius: 12px;
-      background: white;
-    }
-
-    .service-icon {
-      width: 48px;
-      height: 48px;
-      display: grid;
-      place-items: center;
-      border-radius: 10px;
-      background: #edf5ff;
-      color: #1768d5;
-      font-size: 23px;
-      margin-bottom: 20px;
-    }
-
-    .service-card h3 {
-      font-size: 19px;
-      margin-bottom: 10px;
-    }
-
-    .service-card p {
-      color: #667085;
-      font-size: 14px;
-    }
-
-    .about {
-      background: #f7f9fc;
-    }
-
-    .about-content {
-      max-width: 760px;
-      margin: auto;
-      text-align: center;
-    }
-
-    .about-content h2 {
-      font-size: 36px;
-      margin-bottom: 18px;
-    }
-
-    .about-content p {
-      color: #667085;
-      font-size: 16px;
-    }
-
-    .contact-box {
-      background: #f5f9ff;
-      border: 1px solid #e4edfa;
-      border-radius: 16px;
-      padding: 55px 25px;
-      text-align: center;
-    }
-
-    .contact-box h2 {
-      font-size: 35px;
-      margin-bottom: 12px;
-    }
-
-    .contact-box p {
-      color: #667085;
-      margin-bottom: 25px;
-    }
-
-    footer {
-      border-top: 1px solid #edf0f4;
-      padding: 28px 0;
-      color: #667085;
-      font-size: 13px;
-    }
-
-    .footer-content {
-      display: flex;
-      justify-content: space-between;
-      gap: 15px;
-      flex-wrap: wrap;
-    }
-
-    @media (max-width: 700px) {
-      .nav-links { gap: 12px; font-size: 12px; }
-      .nav-links .button { display: none; }
-      .services { grid-template-columns: 1fr; }
-      .hero { padding: 80px 0; }
-      .section { padding: 65px 0; }
-      .section-heading h2, .about-content h2,
-      .contact-box h2 { font-size: 29px; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="SiteSpring Digital Studio helps small businesses build a clear, professional online presence with website design, logo design, brand identity and marketing graphics.">
+<meta name="theme-color" content="#f7f9fc">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SiteSpring Digital Studio | Your Business. Our Digital Expertise.">
+<meta property="og:description" content="Thoughtful websites and brand design for small businesses.">
+<meta property="og:site_name" content="SiteSpring Digital Studio">
+<title>SiteSpring Digital Studio | Websites & Brand Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+:root{--ink:#142238;--muted:#617087;--blue:#2563eb;--blue2:#1748b7;--pale:#eff5ff;--line:#e3eaf3;--surface:#f7f9fc;--white:#fff;--radius:20px;--shadow:0 18px 55px rgba(22,45,78,.09)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;color:var(--ink);background:#fff;font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.container{width:min(1120px,calc(100% - 40px));margin:auto}.skip{position:absolute;left:-9999px;top:8px;background:#fff;padding:10px}.skip:focus{left:8px;z-index:99}
+header{position:sticky;top:0;z-index:30;background:#ffffffed;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}.nav{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{font-weight:900;font-size:1.45rem;letter-spacing:-.06em;color:var(--blue)}.brand span{color:var(--ink)}.links{display:flex;gap:22px;align-items:center;font-size:.92rem;font-weight:650;color:#44536a}.links a:hover{color:var(--blue)}.menu{display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:11px;padding:13px 19px;background:var(--blue);color:#fff;font-weight:750;cursor:pointer;box-shadow:0 8px 18px #2563eb2e;transition:.2s}.btn:hover{background:var(--blue2);transform:translateY(-2px)}.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}.btn.small{padding:10px 14px;font-size:.9rem}
+.hero{padding:90px 0;background:radial-gradient(circle at 82% 15%,#e7efff 0,transparent 30%),linear-gradient(180deg,#fbfdff,#fff)}.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}.eyebrow{color:var(--blue);font-size:.75rem;font-weight:850;letter-spacing:.16em;text-transform:uppercase}h1{font-size:clamp(2.7rem,5.3vw,4.5rem);line-height:1.04;letter-spacing:-.065em;margin:16px 0 20px}.hero p{font-size:1.13rem;color:var(--muted);max-width:610px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:27px}.subnote{font-size:.87rem;color:#78869a;margin-top:20px}
+.preview{padding:28px;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);transform:rotate(1.5deg)}.browserbar{display:flex;gap:6px;border-bottom:1px solid var(--line);padding-bottom:14px}.browserbar i{width:9px;height:9px;border-radius:50%;background:#d7e1ef}.preview strong{display:block;color:var(--blue);margin-top:20px}.preview h2{font-size:2rem;line-height:1.1;letter-spacing:-.05em}.bars{display:grid;gap:9px}.bars i{height:8px;background:#e9eef6;border-radius:20px}.bars i:last-child{width:65%}.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:25px}.tiles i{height:85px;border-radius:10px;background:linear-gradient(135deg,#eaf1ff,#d6e4ff)}.tiles i:nth-child(2){background:linear-gradient(135deg,#e9f7f3,#c8eee2)}.tiles i:nth-child(3){background:linear-gradient(135deg,#fff2e8,#ffdfc4)}
+section{padding:78px 0}.soft{background:var(--surface)}.head{max-width:720px;text-align:center;margin:0 auto 40px}.head h2,.about h2,.contact h2{font-size:clamp(2rem,3.5vw,2.8rem);line-height:1.12;letter-spacing:-.05em;margin:10px 0 12px}.head p,.muted{color:var(--muted)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.card{padding:25px;border:1px solid var(--line);border-radius:var(--radius);background:#fff}.card h3{margin:14px 0 7px;font-size:1.1rem}.card p{color:var(--muted);font-size:.93rem;margin:0}.ico{width:44px;height:44px;display:grid;place-items:center;background:var(--pale);color:var(--blue);border-radius:13px;font-size:1.3rem;font-weight:800}
+.portfolio{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.work{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:#fff}.art{height:210px;display:grid;place-items:center;padding:20px}.art.a{background:linear-gradient(135deg,#f1f5ff,#dce8ff)}.art.b{background:linear-gradient(135deg,#fff2e6,#f6d7ba)}.art.c{background:linear-gradient(135deg,#e8f6f0,#cce9dc)}.logo-demo{width:135px;height:135px;border:2px solid #244b91;border-radius:30px;display:grid;place-items:center;color:#244b91;font-size:2.2rem;font-weight:900;transform:rotate(-7deg)}.cafe{background:#fffaf4;padding:24px;text-align:center;color:#68452d}.cafe b{font: bold 1.55rem/1 Georgia,serif}.cafe small{display:block;margin-top:10px;letter-spacing:.16em}.site-demo{padding:22px;background:#fff;border-radius:12px;width:90%;color:#176a50;font-weight:850;box-shadow:var(--shadow)}.site-demo i{display:block;height:8px;background:#e5eee9;border-radius:10px;margin-top:10px}.copy{padding:20px}.tag{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:#2858a7;background:#edf4ff;padding:5px 9px;border-radius:20px;font-weight:800}.copy h3{margin:12px 0 5px}.copy p{margin:0;color:var(--muted);font-size:.9rem}.disclaimer{font-size:.83rem;text-align:center;color:#77859a;margin:20px auto 0;max-width:820px}
+.aboutgrid{display:grid;grid-template-columns:.9fr 1.1fr;gap:45px;align-items:center}.panel{background:linear-gradient(145deg,#edf4ff,#f8fbff);padding:34px;border-radius:22px}.panel h3{font-size:1.5rem;line-height:1.2;margin:0 0 12px}.panel p,.about p{color:var(--muted)}.checks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}.checks span:before{content:"✓";color:var(--blue);font-weight:900;margin-right:8px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}.step{padding:22px;border:1px solid var(--line);border-radius:16px;background:#fff}.step b{font-size:.8rem;color:var(--blue);letter-spacing:.1em}.step h3{font-size:1rem;margin:9px 0 6px}.step p{font-size:.88rem;color:var(--muted);margin:0}
+.pricing-note{padding:27px;border:1px solid #dce7f7;background:#f8fbff;border-radius:18px;text-align:center;max-width:850px;margin:auto}.pricing-note h3{margin:0 0 8px}.pricing-note p{color:var(--muted);margin:0 0 17px}
+.cta{background:#142b4d;color:#fff;padding:65px 0}.cta-inner{display:flex;align-items:center;justify-content:space-between;gap:25px}.cta h2{font-size:clamp(2rem,3.4vw,2.7rem);line-height:1.1;margin:0 0 10px;max-width:650px}.cta p{color:#c6d3e6;margin:0}.cta .btn{background:#fff;color:#1748b7;box-shadow:none;white-space:nowrap}
+.faq{max-width:850px;margin:auto;display:grid;gap:12px}.faq details{border:1px solid var(--line);border-radius:14px;padding:17px 20px;background:#fff}.faq summary{font-weight:750;cursor:pointer}.faq details p{color:var(--muted);margin:12px 0 0}
+.contactgrid{display:grid;grid-template-columns:.8fr 1.2fr;gap:35px}.contact p{color:var(--muted)}form{padding:27px;border:1px solid var(--line);border-radius:20px;background:#fff;display:grid;gap:14px}.field{display:grid;gap:6px}.field label{font-size:.9rem;font-weight:700}.field input,.field select,.field textarea{width:100%;border:1px solid #d5deeb;border-radius:10px;padding:12px 13px;color:var(--ink);background:#fff}.field textarea{min-height:120px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{outline:3px solid #2563eb25;border-color:var(--blue)}.formnote{font-size:.8rem;color:#7b8798;margin:0}.notice{padding:14px;border-radius:12px;background:#fff8e8;border:1px solid #f0dfb4;color:#715315;font-size:.85rem}
+footer{border-top:1px solid var(--line);padding:28px 0;color:#758197;font-size:.85rem}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.footlinks{display:flex;gap:18px;flex-wrap:wrap}.legal{padding-top:20px;margin-top:18px;border-top:1px solid var(--line);font-size:.78rem;color:#8994a5}
+@media(max-width:850px){.hero-grid,.aboutgrid,.contactgrid{grid-template-columns:1fr}.grid3,.portfolio{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.container{width:calc(100% - 30px)}.nav{padding:12px 0;flex-wrap:wrap}.links{order:3;width:100%;justify-content:space-between;gap:8px;font-size:.78rem}.nav>.btn{font-size:.8rem;padding:10px 12px}.hero{padding:65px 0}.hero-grid{gap:28px}h1{font-size:2.65rem}section{padding:62px 0}.grid3,.portfolio,.steps{grid-template-columns:1fr}.checks{grid-template-columns:1fr}.cta-inner{align-items:flex-start;flex-direction:column}.foot{flex-direction:column}.preview{transform:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
+</style>
 </head>
-
 <body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="container nav">
+<a class="brand" href="#home" aria-label="SiteSpring home">SiteSpring<span>.</span></a>
+<nav class="links" aria-label="Main navigation"><a href="#services">Services</a><a href="#portfolio">Portfolio</a><a href="#about">About</a><a href="#process">Process</a><a href="#faq">FAQ</a><a href="#contact">Contact</a></nav>
+<a class="btn small" href="#contact">Get Started ↗</a>
+</div></header>
+<main id="main">
+<section class="hero" id="home"><div class="container hero-grid"><div>
+<div class="eyebrow">SiteSpring Digital Studio</div><h1>Your Business Deserves a Better Website.</h1>
+<p>We create clean, modern websites and thoughtful brand designs that help small businesses present themselves professionally and make it easier for customers to take the next step.</p>
+<div class="actions"><a class="btn" href="#contact">Request a Project ↗</a><a class="btn alt" href="#portfolio">Explore Our Concepts</a></div>
+<div class="subnote">Clear communication · Thoughtful design · Built around your business</div>
+</div><div class="preview" aria-label="Illustrative website design preview"><div class="browserbar"><i></i><i></i><i></i></div><strong>YOUR BUSINESS</strong><h2>A better first impression starts here.</h2><div class="bars"><i></i><i></i></div><div class="tiles"><i></i><i></i><i></i></div></div></div></section>
 
-  <header>
-    <div class="container">
-      <nav>
-        <a href="#" class="logo">SiteSpring.</a>
-        <div class="nav-links">
-          <a href="#services">Services</a>
-          <a href="#about">About</a>
-          <a href="#contact">Contact</a>
-          <a href="#contact" class="button">Get Started</a>
-        </div>
-      </nav>
-    </div>
-  </header>
+<section id="services"><div class="container"><div class="head"><div class="eyebrow">What We Do</div><h2>Digital services for growing businesses.</h2><p>Start with the service you need. We will confirm the project scope, deliverables, timeline, and quote before work begins.</p></div>
+<div class="grid3">
+<article class="card"><div class="ico">▣</div><h3>Website Design</h3><p>Modern, responsive websites shaped around your services, customers, and goals.</p></article>
+<article class="card"><div class="ico">↗</div><h3>Website Redesign</h3><p>Refresh an outdated site with clearer content, improved layout, and a better mobile experience.</p></article>
+<article class="card"><div class="ico">⌂</div><h3>Small Business Websites</h3><p>Professional online homepages for local businesses and independent professionals.</p></article>
+<article class="card"><div class="ico">✳</div><h3>Logo Design</h3><p>Custom logo concepts and agreed final files for a recognizable business identity.</p></article>
+<article class="card"><div class="ico">◈</div><h3>Brand Identity</h3><p>Coordinated colors, typography, and visual direction for a consistent brand look.</p></article>
+<article class="card"><div class="ico">▤</div><h3>Marketing Graphics</h3><p>Social media designs, promotional graphics, flyers, and campaign visuals.</p></article>
+<article class="card"><div class="ico">▱</div><h3>Landing Pages</h3><p>Focused pages that explain one offer clearly and guide visitors to one action.</p></article>
+<article class="card"><div class="ico">◎</div><h3>Website Content Layout</h3><p>Organize business information into clear sections that visitors can scan and understand.</p></article>
+<article class="card"><div class="ico">◇</div><h3>Mobile-Friendly Updates</h3><p>Improve navigation, spacing, readability, and layout across screen sizes.</p></article>
+</div></div></section>
 
-  <main>
-    <section class="hero">
-      <div class="container">
-        <div class="eyebrow">SiteSpring Digital Studio</div>
-        <h1>Your Business Deserves a Better Website.</h1>
-        <p>
-          We create clean, modern and professional websites
-          that help businesses build trust and grow online.
-        </p>
-        <a href="#contact" class="button">Let's Build Your Website</a>
-      </div>
-    </section>
+<section class="soft" id="portfolio"><div class="container"><div class="head"><div class="eyebrow">Concept Portfolio</div><h2>Examples of the direction we can create.</h2><p>These sample concepts show possible styles for different kinds of small businesses.</p></div>
+<div class="portfolio">
+<article class="work"><div class="art a"><div class="logo-demo">NOVA</div></div><div class="copy"><span class="tag">Brand concept</span><h3>Nova Brand Identity</h3><p>A fictional creative brand concept with a clean logo direction and coordinated visual style.</p></div></article>
+<article class="work"><div class="art b"><div class="cafe"><b>THE<br>GOLDEN CUP</b><small>COFFEE · BREAKFAST</small></div></div><div class="copy"><span class="tag">Website concept</span><h3>Golden Cup Café</h3><p>A fictional café website direction focused on its menu, atmosphere, and customer information.</p></div></article>
+<article class="work"><div class="art c"><div class="site-demo">GREENWAY<br>HOME SERVICES<i></i><i></i><i></i></div></div><div class="copy"><span class="tag">Business concept</span><h3>Greenway Home Services</h3><p>A fictional local service website layout designed to explain services and invite inquiries.</p></div></article>
+</div><p class="disclaimer">Portfolio honesty: these are demonstration concepts, not completed projects for real clients or customer testimonials.</p></div></section>
 
-    <section class="section" id="services">
-      <div class="container">
-        <div class="section-heading">
-          <div class="eyebrow">What We Do</div>
-          <h2>Digital Solutions for Your Business</h2>
-          <p>Simple, effective website solutions designed around your business goals.</p>
-        </div>
+<section id="about"><div class="container aboutgrid"><div class="panel"><div class="eyebrow">Our Approach</div><h3>Good design should make your business easier to understand.</h3><p>Your website should help people quickly understand what you do, who you help, and how to contact you.</p></div>
+<div class="about"><div class="eyebrow">About SiteSpring</div><h2>Your Business. Our Digital Expertise.</h2><p>SiteSpring Digital Studio is being developed to support small businesses with practical website and brand design services.</p><p>We begin by understanding your business, then plan the structure and visual direction around your audience. Every project should have a clear scope and agreed deliverables.</p><div class="checks"><span>Responsive layouts</span><span>Clear page structure</span><span>Business-focused design</span><span>Direct communication</span><span>Defined project scope</span><span>Review before handoff</span></div></div></div></section>
 
-        <div class="services">
-          <article class="service-card">
-            <div class="service-icon">✦</div>
-            <h3>Website Design</h3>
-            <p>Modern and professional websites that introduce your business and build customer confidence.</p>
-          </article>
+<section class="soft" id="process"><div class="container"><div class="head"><div class="eyebrow">How It Works</div><h2>A clear process from request to delivery.</h2><p>We agree on what is included before work starts, so both sides understand the plan.</p></div>
+<div class="steps">
+<article class="step"><b>STEP 01</b><h3>Send a request</h3><p>Tell us about your business, the service you need, your goals, and any examples you like.</p></article>
+<article class="step"><b>STEP 02</b><h3>Review the proposal</h3><p>We confirm scope, deliverables, timeline, price, payment schedule, and what materials are needed.</p></article>
+<article class="step"><b>STEP 03</b><h3>Design and feedback</h3><p>We create the agreed work and collect feedback within the revision allowance stated in the proposal.</p></article>
+<article class="step"><b>STEP 04</b><h3>Final approval and handoff</h3><p>After approval and the agreed payment, we provide the final files or website handoff details.</p></article>
+</div></div></section>
 
-          <article class="service-card">
-            <div class="service-icon">↗</div>
-            <h3>Website Redesign</h3>
-            <p>Give your existing website a cleaner look, improved layout and better mobile experience.</p>
-          </article>
+<section id="pricing"><div class="container"><div class="head"><div class="eyebrow">Pricing & Quotes</div><h2>Clear quotes. No surprise scope.</h2><p>Every project is different, so we provide a written quote after understanding what you need.</p></div>
+<div class="pricing-note"><h3>Request a project estimate</h3><p>Your quote will explain the work included, number of pages or design items, revisions, timeline, payment schedule, and anything not included. No work begins until you approve the written scope and price.</p><a class="btn" href="#contact">Ask for a Quote ↗</a></div></div></section>
 
-          <article class="service-card">
-            <div class="service-icon">▣</div>
-            <h3>Business Websites</h3>
-            <p>Clear online experiences for service providers, local businesses and growing brands.</p>
-          </article>
-        </div>
-      </div>
-    </section>
+<section class="cta"><div class="container cta-inner"><div><h2>Ready to build a stronger online presence?</h2><p>Tell us what you are working on. We can discuss a practical next step.</p></div><a class="btn" href="#contact">Start a Conversation →</a></div></section>
 
-    <section class="section about" id="about">
-      <div class="container">
-        <div class="about-content">
-          <div class="eyebrow">About SiteSpring</div>
-          <h2>Your Business. Our Digital Expertise.</h2>
-          <p>
-            SiteSpring Digital Studio helps businesses establish
-            a professional online presence through thoughtful,
-            user-friendly website design. Our goal is to make
-            getting online simple, clear and effective.
-          </p>
-        </div>
-      </div>
-    </section>
+<section id="faq"><div class="container"><div class="head"><div class="eyebrow">Frequently Asked Questions</div><h2>Good to know before we begin.</h2></div>
+<div class="faq">
+<details><summary>How do I start a project?</summary><p>Send the project request form below. We will review the information and follow up to discuss scope, price, and timing.</p></details>
+<details><summary>How much does a website or logo cost?</summary><p>Pricing depends on the project requirements. We provide a written quote before work begins; this website does not publish unconfirmed fixed prices.</p></details>
+<details><summary>Do I need to provide text, photos, and a logo?</summary><p>We will confirm what is needed for your project. If you already have brand assets, photos, or written content, you can tell us in your request.</p></details>
+<details><summary>How many revisions are included?</summary><p>The number and type of revisions will be written in the project proposal before you approve the work.</p></details>
+<details><summary>When do you start work?</summary><p>Work starts only after the scope, timeline, price, and payment arrangement have been agreed in writing.</p></details>
+<details><summary>Do you guarantee sales or search rankings?</summary><p>No. Design can help present your business clearly, but sales, traffic, and search rankings depend on many factors and cannot be guaranteed.</p></details>
+<details><summary>Can you build online stores or complex integrations?</summary><p>Those requirements need a separate review. We will only accept work after confirming that the requested features, platform, costs, and delivery requirements are within our capabilities.</p></details>
+</div></div></section>
 
-    <section class="section" id="contact">
-      <div class="container">
-        <div class="contact-box">
-          <div class="eyebrow">Let's Work Together</div>
-          <h2>Ready to Grow Your Business?</h2>
-          <p>Tell us about your business and the website you want to build.</p>
-          <a class="button" href="mailto:YOUR-EMAIL@example.com">
-            Contact Our Studio
-          </a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="container footer-content">
-      <span><strong>SiteSpring.</strong> Digital Studio</span>
-      <span>© 2026 SiteSpring Digital Studio. All rights reserved.</span>
-    </div>
-  </footer>
-
+<section class="soft" id="contact"><div class="container contactgrid"><div class="contact"><div class="eyebrow">Project Inquiry</div><h2>Tell us what you want to build.</h2><p>Share a few details and we can review the request. Sending this form is an inquiry, not an order or a payment.</p><p><strong>SiteSpring Digital Studio</strong><br>Your Business. Our Digital Expertise.</p><div class="notice"><strong>Before launch:</strong> replace the placeholder business email in the form script with your real email. This static website does not store submissions or process payments.</div></div>
+<form id="projectForm">
+<div class="field"><label for="name">Your name *</label><input id="name" name="name" autocomplete="name" required maxlength="100"></div>
+<div class="field"><label for="email">Email address *</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="150"></div>
+<div class="field"><label for="business">Business name</label><input id="business" name="business" maxlength="120"></div>
+<div class="field"><label for="service">What service do you need? *</label><select id="service" name="service" required><option value="">Choose a service</option><option>Website Design</option><option>Website Redesign</option><option>Small Business Website</option><option>Logo Design</option><option>Brand Identity</option><option>Marketing Graphics</option><option>Landing Page</option><option>Other / Not Sure Yet</option></select></div>
+<div class="field"><label for="budget">Estimated budget (optional)</label><select id="budget" name="budget"><option value="">Prefer to discuss</option><option>Under $250</option><option>$250–$500</option><option>$500–$1,000</option><option>$1,000+</option></select></div>
+<div class="field"><label for="timeline">Preferred timeline</label><select id="timeline" name="timeline"><option>Flexible / Let's discuss</option><option>Within 1–2 weeks</option><option>Within 3–4 weeks</option><option>More than a month</option></select></div>
+<div class="field"><label for="details">Tell us about your project *</label><textarea id="details" name="details" required maxlength="3000" placeholder="What does your business do? What would you like us to create?"></textarea></div>
+<button class="btn" type="submit">Prepare Email Inquiry ↗</button>
+<p class="formnote">Your email app will open with your request filled in. You must press Send in your email app. Do not include passwords, card numbers, or other sensitive information.</p>
+<p id="formStatus" class="formnote" role="status" aria-live="polite"></p>
+</form></div></section>
+</main>
+<footer><div class="container"><div class="foot"><div><strong>SiteSpring Digital Studio</strong><br>© <span id="year"></span> SiteSpring Digital Studio. All rights reserved.</div><div class="footlinks"><a href="#services">Services</a><a href="#pricing">Quotes</a><a href="#faq">FAQ</a><a href="#contact">Contact</a></div></div>
+<div class="legal">Project terms, privacy information, business contact details, and any required legal notices must be finalized and published before accepting customer orders or collecting personal information. This demo site does not take payments, create customer accounts, or store inquiry submissions.</div></div></footer>
+<script>
+document.getElementById("year").textContent=new Date().getFullYear();
+const form=document.getElementById("projectForm");
+form.addEventListener("submit",function(event){
+ event.preventDefault();
+ const BUSINESS_EMAIL="REPLACE_WITH_YOUR_REAL_EMAIL";
+ if(BUSINESS_EMAIL==="REPLACE_WITH_YOUR_REAL_EMAIL"){
+  document.getElementById("formStatus").textContent="The form is ready, but SiteSpring's real business email must be added in the code before inquiries can be sent.";
+  return;
+ }
+ const data=new FormData(form);
+ const subject=encodeURIComponent("New SiteSpring project inquiry — "+data.get("service"));
+ const body=encodeURIComponent(
+ "Name: "+data.get("name")+"\nEmail: "+data.get("email")+"\nBusiness: "+(data.get("business")||"Not provided")+
+ "\nService: "+data.get("service")+"\nBudget: "+(data.get("budget")||"Not provided")+
+ "\nTimeline: "+data.get("timeline")+"\n\nProject details:\n"+data.get("details")
+ );
+ window.location.href="mailto:"+BUSINESS_EMAIL+"?subject="+subject+"&body="+body;
+ document.getElementById("formStatus").textContent="Your email app should open. Review the message and press Send to submit your inquiry.";
+});
+</script>
 </body>
 </html>
+
+
+
