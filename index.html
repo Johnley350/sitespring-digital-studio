@@ -4,100 +4,317 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SiteSpring Digital Studio</title>
+  <meta name="description" content="SiteSpring Digital Studio creates modern, professional websites for growing businesses.">
+  <title>SiteSpring Digital Studio | Websites That Grow Your Business</title>
+
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
     body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #080d18;
-      color: white;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #172033;
+      background: #ffffff;
+      line-height: 1.6;
     }
+
+    a { text-decoration: none; color: inherit; }
+
+    .container {
+      width: min(1120px, 90%);
+      margin: auto;
+    }
+
     header {
-      padding: 25px 8%;
+      background: #fff;
+      border-bottom: 1px solid #edf0f4;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    nav {
+      min-height: 76px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      background: #101827;
+      justify-content: space-between;
+      gap: 24px;
     }
-    .logo { font-size: 23px; font-weight: bold; color: #70a5ff; }
-    nav a { color: white; margin-left: 20px; text-decoration: none; }
-    .hero {
-      text-align: center;
-      padding: 110px 20px;
-      background: linear-gradient(135deg,#101827,#173b65);
+
+    .logo {
+      font-size: 25px;
+      font-weight: 800;
+      color: #1768d5;
+      letter-spacing: -1px;
     }
-    .hero h1 { font-size: 48px; margin-bottom: 15px; }
-    .hero p { color: #c5d3e8; font-size: 19px; }
-    .btn {
+
+    .nav-links {
+      display: flex;
+      gap: 30px;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #475467;
+    }
+
+    .nav-links a:hover { color: #1768d5; }
+
+    .button {
       display: inline-block;
-      padding: 15px 28px;
-      margin-top: 20px;
-      background: #4385f5;
+      background: #1768d5;
       color: white;
-      text-decoration: none;
-      border-radius: 8px;
+      padding: 13px 23px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 14px;
+      transition: .2s;
     }
-    section { padding: 65px 8%; text-align: center; }
+
+    .button:hover {
+      background: #1054b3;
+      transform: translateY(-2px);
+    }
+
+    .hero {
+      padding: 110px 0 100px;
+      background: linear-gradient(135deg, #f5f9ff, #ffffff);
+      text-align: center;
+    }
+
+    .eyebrow {
+      color: #1768d5;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(40px, 6vw, 68px);
+      line-height: 1.08;
+      letter-spacing: -2.5px;
+      max-width: 850px;
+      margin: 0 auto 22px;
+    }
+
+    .hero p {
+      color: #667085;
+      font-size: 18px;
+      max-width: 620px;
+      margin: 0 auto 32px;
+    }
+
+    .section { padding: 85px 0; }
+
+    .section-heading {
+      text-align: center;
+      max-width: 650px;
+      margin: 0 auto 45px;
+    }
+
+    .section-heading h2 {
+      font-size: 36px;
+      letter-spacing: -1px;
+      margin-bottom: 12px;
+    }
+
+    .section-heading p { color: #667085; }
+
     .services {
       display: grid;
-      grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
-      gap: 20px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
     }
-    .service {
-      background: #151f30;
+
+    .service-card {
       padding: 30px;
+      border: 1px solid #e9edf3;
       border-radius: 12px;
+      background: white;
     }
-    footer { padding: 30px; text-align: center; color: #9caac0; }
+
+    .service-icon {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: #edf5ff;
+      color: #1768d5;
+      font-size: 23px;
+      margin-bottom: 20px;
+    }
+
+    .service-card h3 {
+      font-size: 19px;
+      margin-bottom: 10px;
+    }
+
+    .service-card p {
+      color: #667085;
+      font-size: 14px;
+    }
+
+    .about {
+      background: #f7f9fc;
+    }
+
+    .about-content {
+      max-width: 760px;
+      margin: auto;
+      text-align: center;
+    }
+
+    .about-content h2 {
+      font-size: 36px;
+      margin-bottom: 18px;
+    }
+
+    .about-content p {
+      color: #667085;
+      font-size: 16px;
+    }
+
+    .contact-box {
+      background: #f5f9ff;
+      border: 1px solid #e4edfa;
+      border-radius: 16px;
+      padding: 55px 25px;
+      text-align: center;
+    }
+
+    .contact-box h2 {
+      font-size: 35px;
+      margin-bottom: 12px;
+    }
+
+    .contact-box p {
+      color: #667085;
+      margin-bottom: 25px;
+    }
+
+    footer {
+      border-top: 1px solid #edf0f4;
+      padding: 28px 0;
+      color: #667085;
+      font-size: 13px;
+    }
+
+    .footer-content {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 700px) {
+      .nav-links { gap: 12px; font-size: 12px; }
+      .nav-links .button { display: none; }
+      .services { grid-template-columns: 1fr; }
+      .hero { padding: 80px 0; }
+      .section { padding: 65px 0; }
+      .section-heading h2, .about-content h2,
+      .contact-box h2 { font-size: 29px; }
+    }
   </style>
 </head>
+
 <body>
+
   <header>
-    <div class="logo">SiteSpring</div>
-    <nav>
-      <a href="#services">Services</a>
-      <a href="#about">About</a>
-      <a href="#contact">Contact</a>
-    </nav>
+    <div class="container">
+      <nav>
+        <a href="#" class="logo">SiteSpring.</a>
+        <div class="nav-links">
+          <a href="#services">Services</a>
+          <a href="#about">About</a>
+          <a href="#contact">Contact</a>
+          <a href="#contact" class="button">Get Started</a>
+        </div>
+      </nav>
+    </div>
   </header>
 
-  <div class="hero">
-    <h1>Grow Your Business Online</h1>
-    <p>Professional Digital Solutions. Designed for Your Success.</p>
-    <a class="btn" href="#contact">Get Started</a>
-  </div>
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">SiteSpring Digital Studio</div>
+        <h1>Your Business Deserves a Better Website.</h1>
+        <p>
+          We create clean, modern and professional websites
+          that help businesses build trust and grow online.
+        </p>
+        <a href="#contact" class="button">Let's Build Your Website</a>
+      </div>
+    </section>
 
-  <section id="services">
-    <h2>Our Services</h2>
-    <div class="services">
-      <div class="service">
-        <h3>Website Design</h3>
-        <p>Modern and responsive websites for your business.</p>
+    <section class="section" id="services">
+      <div class="container">
+        <div class="section-heading">
+          <div class="eyebrow">What We Do</div>
+          <h2>Digital Solutions for Your Business</h2>
+          <p>Simple, effective website solutions designed around your business goals.</p>
+        </div>
+
+        <div class="services">
+          <article class="service-card">
+            <div class="service-icon">✦</div>
+            <h3>Website Design</h3>
+            <p>Modern and professional websites that introduce your business and build customer confidence.</p>
+          </article>
+
+          <article class="service-card">
+            <div class="service-icon">↗</div>
+            <h3>Website Redesign</h3>
+            <p>Give your existing website a cleaner look, improved layout and better mobile experience.</p>
+          </article>
+
+          <article class="service-card">
+            <div class="service-icon">▣</div>
+            <h3>Business Websites</h3>
+            <p>Clear online experiences for service providers, local businesses and growing brands.</p>
+          </article>
+        </div>
       </div>
-      <div class="service">
-        <h3>Digital Marketing</h3>
-        <p>Reach more customers and grow your brand.</p>
+    </section>
+
+    <section class="section about" id="about">
+      <div class="container">
+        <div class="about-content">
+          <div class="eyebrow">About SiteSpring</div>
+          <h2>Your Business. Our Digital Expertise.</h2>
+          <p>
+            SiteSpring Digital Studio helps businesses establish
+            a professional online presence through thoughtful,
+            user-friendly website design. Our goal is to make
+            getting online simple, clear and effective.
+          </p>
+        </div>
       </div>
-      <div class="service">
-        <h3>Business Solutions</h3>
-        <p>Smart digital tools to improve your business.</p>
+    </section>
+
+    <section class="section" id="contact">
+      <div class="container">
+        <div class="contact-box">
+          <div class="eyebrow">Let's Work Together</div>
+          <h2>Ready to Grow Your Business?</h2>
+          <p>Tell us about your business and the website you want to build.</p>
+          <a class="button" href="mailto:YOUR-EMAIL@example.com">
+            Contact Our Studio
+          </a>
+        </div>
       </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-content">
+      <span><strong>SiteSpring.</strong> Digital Studio</span>
+      <span>© 2026 SiteSpring Digital Studio. All rights reserved.</span>
     </div>
-  </section>
+  </footer>
 
-  <section id="about">
-    <h2>About SiteSpring</h2>
-    <p>We help businesses build their online presence with modern digital solutions.</p>
-  </section>
-
-  <section id="contact">
-    <h2>Let's Work Together</h2>
-    <p>Contact us to start your next project.</p>
-    <a class="btn" href="mailto:contact@sitespring.com">Contact Us</a>
-  </section>
-
-  <footer>© 2026 SiteSpring Digital Studio. All rights reserved.</footer>
 </body>
 </html>
-
