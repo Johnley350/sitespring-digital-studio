@@ -97,7 +97,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:#758197;font-size:.
 <details><summary>Can you build online stores or complex integrations?</summary><p>Those requirements need a separate review. We will only accept work after confirming that the requested features, platform, costs, and delivery requirements are within our capabilities.</p></details>
 </div></div></section>
 
-<section class="soft" id="contact"><div class="container contactgrid"><div class="contact"><div class="eyebrow">Project Inquiry</div><h2>Tell us what you want to build.</h2><p>Share a few details and we can review the request. Sending this form is an inquiry, not an order or a payment.</p><p><strong>SiteSpring Digital Studio</strong><br>Your Business. Our Digital Expertise.</p><div class="notice"><strong>This form prepares an email to SiteSpring. It does not store submissions or process payments.</div></div>
+<section class="soft" id="contact"><div class="container contactgrid"><div class="contact"><div class="eyebrow">Project Inquiry</div><h2>Tell us what you want to build.</h2><p>Share a few details and we can review the request. Sending this form is an inquiry, not an order or a payment.</p><p><strong>SiteSpring Digital Studio</strong><br>Your Business. Our Digital Expertise.</p><div class="notice"><strong>Project inquiries are saved securely when the SiteSpring database is connected. Until then, the form prepares an email for you to review and send. This form does not take payments.</div></div>
 <form id="projectForm">
 <div class="field"><label for="name">Your name *</label><input id="name" name="name" autocomplete="name" required maxlength="100"></div>
 <div class="field"><label for="email">Email address *</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="150"></div>
@@ -113,21 +113,59 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:#758197;font-size:.
 </main>
 <footer><div class="container"><div class="foot"><div><strong>SiteSpring Digital Studio</strong><br>© <span id="year"></span> SiteSpring Digital Studio. All rights reserved.</div><div class="footlinks"><a href="#services">Services</a><a href="#pricing">Quotes</a><a href="#faq">FAQ</a><a href="#contact">Contact</a></div></div>
 <div class="legal">Project terms, privacy information, business contact details, and any required legal notices must be finalized and published before accepting customer orders or collecting personal information. This demo site does not take payments, create customer accounts, or store inquiry submissions.</div></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
 <script>
 document.getElementById("year").textContent=new Date().getFullYear();
 const form=document.getElementById("projectForm");
-form.addEventListener("submit",function(event){
+const statusMessage=document.getElementById("formStatus");
+form.addEventListener("submit",async function(event){
  event.preventDefault();
+ const submitButton=form.querySelector('button[type="submit"]');
  const BUSINESS_EMAIL="llan72403@gmail.com";
  const data=new FormData(form);
- const subject=encodeURIComponent("New SiteSpring project inquiry — "+data.get("service"));
- const body=encodeURIComponent(
- "Name: "+data.get("name")+"\nEmail: "+data.get("email")+"\nBusiness: "+(data.get("business")||"Not provided")+
- "\nService: "+data.get("service")+"\nBudget: "+(data.get("budget")||"Not provided")+
- "\nTimeline: "+data.get("timeline")+"\n\nProject details:\n"+data.get("details")
- );
- window.location.href="mailto:"+BUSINESS_EMAIL+"?subject="+subject+"&body="+body;
- document.getElementById("formStatus").textContent="Your email app should open. Review the message and press Send to submit your inquiry.";
+ const request={
+  full_name:String(data.get("name")||"").trim(),
+  email:String(data.get("email")||"").trim(),
+  business_name:String(data.get("business")||"").trim()||null,
+  service_type:String(data.get("service")||"").trim(),
+  message:[
+   "Estimated budget: "+(data.get("budget")||"Prefer to discuss"),
+   "Preferred timeline: "+(data.get("timeline")||"Flexible"),
+   "",
+   String(data.get("details")||"").trim()
+  ].join("\\n"),
+  status:"new"
+ };
+ const config=window.SITESPRING_SUPABASE_CONFIG||{};
+ const configured=Boolean(config.url&&config.anonKey);
+ submitButton.disabled=true;
+ submitButton.textContent="Submitting…";
+ statusMessage.textContent="";
+ try{
+  if(configured){
+   if(!window.supabase||!window.supabase.createClient) throw new Error("The database library did not load. Please try again later.");
+   const client=window.supabase.createClient(config.url,config.anonKey);
+   const {error}=await client.from("service_requests").insert([request]);
+   if(error) throw error;
+   statusMessage.textContent="Thank you. Your project inquiry was submitted successfully. SiteSpring will review it.";
+   form.reset();
+  }else{
+   const subject=encodeURIComponent("New SiteSpring project inquiry — "+request.service_type);
+   const body=encodeURIComponent(
+    "Name: "+request.full_name+"\\nEmail: "+request.email+"\\nBusiness: "+(request.business_name||"Not provided")+
+    "\\nService: "+request.service_type+"\\n"+request.message
+   );
+   statusMessage.textContent="Database setup is not finished yet. Your email app will open; review the message and press Send.";
+   window.location.href="mailto:"+BUSINESS_EMAIL+"?subject="+subject+"&body="+body;
+  }
+ }catch(error){
+  console.error("SiteSpring inquiry submission failed:",error);
+  statusMessage.textContent="We could not submit your inquiry right now. Please try again later or email llan72403@gmail.com.";
+ }finally{
+  submitButton.disabled=false;
+  submitButton.textContent="Submit Project Inquiry ↗";
+ }
 });
 </script>
 </body>
