@@ -134,7 +134,7 @@ form.addEventListener("submit",async function(event){
    "Preferred timeline: "+(data.get("timeline")||"Flexible"),
    "",
    String(data.get("details")||"").trim()
-  ].join("\\n"),
+  ].join("\n"),
   status:"new"
  };
  const config=window.SITESPRING_SUPABASE_CONFIG||{};
@@ -153,8 +153,8 @@ form.addEventListener("submit",async function(event){
   }else{
    const subject=encodeURIComponent("New SiteSpring project inquiry — "+request.service_type);
    const body=encodeURIComponent(
-    "Name: "+request.full_name+"\\nEmail: "+request.email+"\\nBusiness: "+(request.business_name||"Not provided")+
-    "\\nService: "+request.service_type+"\\n"+request.message
+    "Name: "+request.full_name+"\nEmail: "+request.email+"\nBusiness: "+(request.business_name||"Not provided")+
+    "\nService: "+request.service_type+"\n"+request.message
    );
    statusMessage.textContent="Database setup is not finished yet. Your email app will open; review the message and press Send.";
    window.location.href="mailto:"+BUSINESS_EMAIL+"?subject="+subject+"&body="+body;
@@ -164,7 +164,7 @@ form.addEventListener("submit",async function(event){
   statusMessage.textContent="We could not submit your inquiry right now. Please try again later or email llan72403@gmail.com.";
  }finally{
   submitButton.disabled=false;
-  submitButton.textContent="Submit Project Inquiry ↗";
+  submitButton.textContent="Prepare Email Inquiry ↗";
  }
 });
 </script>
