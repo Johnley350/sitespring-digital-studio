@@ -97,7 +97,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:#758197;font-size:.
 <details><summary>Can you build online stores or complex integrations?</summary><p>Those requirements need a separate review. We will only accept work after confirming that the requested features, platform, costs, and delivery requirements are within our capabilities.</p></details>
 </div></div></section>
 
-<section class="soft" id="contact"><div class="container contactgrid"><div class="contact"><div class="eyebrow">Project Inquiry</div><h2>Tell us what you want to build.</h2><p>Share a few details and we can review the request. Sending this form is an inquiry, not an order or a payment.</p><p><strong>SiteSpring Digital Studio</strong><br>Your Business. Our Digital Expertise.</p><div class="notice"><strong>Before launch:</strong> replace the placeholder business email in the form script with your real email. This static website does not store submissions or process payments.</div></div>
+<section class="soft" id="contact"><div class="container contactgrid"><div class="contact"><div class="eyebrow">Project Inquiry</div><h2>Tell us what you want to build.</h2><p>Share a few details and we can review the request. Sending this form is an inquiry, not an order or a payment.</p><p><strong>SiteSpring Digital Studio</strong><br>Your Business. Our Digital Expertise.</p><div class="notice"><strong>This form prepares an email to SiteSpring. It does not store submissions or process payments.</div></div>
 <form id="projectForm">
 <div class="field"><label for="name">Your name *</label><input id="name" name="name" autocomplete="name" required maxlength="100"></div>
 <div class="field"><label for="email">Email address *</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="150"></div>
@@ -118,11 +118,7 @@ document.getElementById("year").textContent=new Date().getFullYear();
 const form=document.getElementById("projectForm");
 form.addEventListener("submit",function(event){
  event.preventDefault();
- const BUSINESS_EMAIL="REPLACE_WITH_YOUR_REAL_EMAIL";
- if(BUSINESS_EMAIL==="REPLACE_WITH_YOUR_REAL_EMAIL"){
-  document.getElementById("formStatus").textContent="The form is ready, but SiteSpring's real business email must be added in the code before inquiries can be sent.";
-  return;
- }
+ const BUSINESS_EMAIL="llan72403@gmail.com";
  const data=new FormData(form);
  const subject=encodeURIComponent("New SiteSpring project inquiry — "+data.get("service"));
  const body=encodeURIComponent(
