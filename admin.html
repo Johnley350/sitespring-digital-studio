@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co; img-src 'self' data:; frame-ancestors 'none'">
+<title>SiteSpring Admin</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--tx:#142238;--mu:#617087;--bd:#e3eaf3;--pr:#2563eb;--ok:#16a34a;--bad:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1222;--card:#151d33;--tx:#e8edf8;--mu:#93a0bb;--bd:#26304a}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh}
+nav{width:200px;background:#0f1b3d;color:#cfd8f0;padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto;flex-shrink:0}
+nav b{display:block;color:#fff;margin:0 8px 12px;font-size:16px}nav a{display:block;padding:8px 10px;border-radius:8px;cursor:pointer;margin-bottom:2px}nav a.on,nav a:hover{background:#2563eb;color:#fff}
+main{flex:1;min-width:0;padding:20px;max-width:1150px}h2{margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:16px}.kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}.kpi b{display:block;font-size:21px}.kpi small{color:var(--mu)}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-size:12px;text-transform:uppercase}
+button{background:var(--pr);color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit}button.g{background:transparent;color:var(--pr);border:1px solid var(--bd);padding:4px 9px;margin-right:4px}button.d{color:var(--bad)}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;margin-top:3px}label{display:block;margin-bottom:10px;color:var(--mu);font-size:12px}
+.tag{padding:1px 9px;border-radius:99px;font-size:12px;background:var(--bd)}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);width:min(480px,94vw);max-height:90vh}dialog::backdrop{background:#0008}
+.note{background:#fef3c7;color:#78350f;padding:10px 12px;border-radius:10px;margin-bottom:14px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 16px;border-radius:9px;display:none;z-index:9}
+@media(max-width:800px){body{display:block}nav{width:100%;height:auto;position:static;display:flex;overflow-x:auto;gap:4px}nav b{display:none}nav a{white-space:nowrap}main{padding:14px}}
+</style></head><body>
+<nav id="nav"></nav><main id="main"><div class="card">Loading…</div></main><dialog id="dlg"></dialog><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="supabase-config.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+(+n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const sum=(a,k)=>a.reduce((s,x)=>s+(+x[k]||0),0),today=()=>new Date().toISOString().slice(0,10);
+const cfg=window.SITESPRING_SUPABASE_CONFIG||{};
+let sb,user,C={},V='dashboard',idle;
+const PS=['pending','active','review','completed','on_hold','cancelled'],TS=['todo','doing','done'],IS=['draft','sent','paid','overdue','void'],RS=['new','reviewing','quoted','accepted','declined','converted','spam'];
+const clients=()=>(C.clients||[]).map(c=>[c.id,c.full_name]),projects=()=>(C.projects||[]).map(p=>[p.id,p.project_name]);
+// field: [key,label,type,options,required]
+const E={
+service_requests:{t:'Inquiries',o:'created_at',c:['full_name','email','service_type','status','created_at'],f:[['full_name','Name','text',0,1],['email','Email','email',0,1],['business_name','Business','text'],['service_type','Service','text',0,1],['status','Status','select',RS,1],['message','Message','textarea']]},
+clients:{t:'Clients',o:'created_at',c:['full_name','business_name','email','phone'],f:[['full_name','Name','text',0,1],['business_name','Business','text'],['email','Email','email',0,1],['phone','Phone','text']]},
+projects:{t:'Projects',o:'created_at',c:['project_name','client_id','service_type','status','price','due_date'],f:[['project_name','Project','text',0,1],['client_id','Client','select',clients],['service_type','Service','text',0,1],['status','Status','select',PS,1],['price','Price','number'],['due_date','Due','date'],['description','Notes','textarea']]},
+tasks:{t:'Tasks',o:'created_at',c:['title','project_id','status','due_date'],f:[['title','Task','text',0,1],['project_id','Project','select',projects,1],['status','Status','select',TS,1],['due_date','Due','date']]},
+invoices:{t:'Invoices',o:'created_at',c:['invoice_number','client_id','amount','status','due_date','paid_at'],f:[['client_id','Client','select',clients,1],['project_id','Project','select',projects],['description','Description','textarea'],['amount','Amount','number',0,1],['status','Status','select',IS,1],['due_date','Due','date']]},
+expenses:{t:'Expenses',o:'expense_date',c:['description','category','vendor','amount','expense_date'],f:[['description','Description','text',0,1],['category','Category','select',['Software','Hosting/Domains','Ads','Contractors','Tools','Other'],1],['vendor','Vendor','text'],['amount','Amount','number',0,1],['expense_date','Date','date',0,1]]},
+services:{t:'Services & Pricing',o:'sort_order',c:['name','category','price_from','is_active','sort_order'],f:[['name','Name','text',0,1],['category','Category','select',['Website','Brand','Marketing','Other'],1],['description','Description','textarea'],['price_from','Starting price (blank = quote only)','number'],['price_note','Price note','text'],['is_active','Show on site','select',[['true','Yes'],['false','No']],1],['sort_order','Order','number']]}
+};
+const TABLES=[...Object.keys(E),'payments'];
+const nm=(t,id)=>{const r=(C[t]||[]).find(x=>x.id===id);return r?(r.full_name||r.project_name):'-'};
+function cell(k,r){const v=r[k];if(k==='client_id')return esc(nm('clients',v));if(k==='project_id')return esc(nm('projects',v));
+if(['amount','price','price_from'].includes(k))return v==null?'quote only':money(v);
+if(k==='status')return`<span class="tag">${esc(v)}</span>`;if(k==='is_active')return v?'Yes':'No';
+if(k==='created_at'||k==='paid_at')return esc(String(v||'').slice(0,10));return esc(v==null?'':v)}
+function listHTML(k){const e=E[k],rows=C[k]||[];
+return`<div class="top"><h2>${e.t}</h2><button data-a="add" data-k="${k}">+ Add</button></div><div class="card wrap"><table><tr>${e.c.map(c=>`<th>${c.replace(/_/g,' ')}</th>`).join('')}<th></th></tr>`+
+(rows.map(r=>`<tr>${e.c.map(c=>`<td>${cell(c,r)}</td>`).join('')}<td><button class="g" data-a="edit" data-k="${k}" data-id="${r.id}">Edit</button>${k==='service_requests'&&!r.client_id&&!['converted','spam','declined'].includes(r.status)?`<button class="g" data-a="convert" data-id="${r.id}">→ Client + project</button>`:''}${k==='invoices'&&r.status!=='paid'&&r.status!=='void'?`<button class="g" data-a="paid" data-id="${r.id}">Mark paid</button>`:''}<button class="g d" data-a="del" data-k="${k}" data-id="${r.id}">Delete</button></td></tr>`).join('')||`<tr><td colspan="9" style="color:var(--mu)">Nothing here yet.</td></tr>`)+'</table></div>'}
+const months=()=>{const a=[],d=new Date();for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);a.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'))}return a};
+function dash(){const inv=C.invoices||[],paid=inv.filter(i=>i.status==='paid'),ex=C.expenses||[],r=sum(paid,'amount'),x=sum(ex,'amount');
+const od=inv.filter(i=>['sent','overdue'].includes(i.status)&&i.due_date&&i.due_date<today());
+const K=(a,b)=>`<div class="kpi"><small>${a}</small><b>${b}</b></div>`;
+const ms=months(),R=ms.map(m=>sum(paid.filter(i=>(i.paid_at||'').startsWith(m)),'amount')),X=ms.map(m=>sum(ex.filter(i=>(i.expense_date||'').startsWith(m)),'amount')),mx=Math.max(1,...R,...X);
+const bars=ms.map((m,i)=>`<rect x="${i*90+15}" y="${170-R[i]/mx*150}" width="30" height="${R[i]/mx*150}" fill="#16a34a"/><rect x="${i*90+47}" y="${170-X[i]/mx*150}" width="30" height="${X[i]/mx*150}" fill="#dc2626"/><text x="${i*90+15}" y="190" font-size="11" fill="currentColor">${m}</text>`).join('');
+return`<h2>Dashboard</h2><div class="grid">${K('Revenue (paid)',money(r))}${K('Expenses',money(x))}${K('Profit',money(r-x))}${K('Outstanding',money(sum(inv.filter(i=>['sent','overdue'].includes(i.status)),'amount')))}${K('Overdue invoices',od.length)}${K('New inquiries',(C.service_requests||[]).filter(s=>s.status==='new').length)}${K('Active projects',(C.projects||[]).filter(p=>p.status==='active').length)}${K('Open tasks',(C.tasks||[]).filter(t=>t.status!=='done').length)}</div><div class="card wrap"><b>Last 6 months: <span style="color:#16a34a">revenue</span> vs <span style="color:#dc2626">expenses</span></b><svg viewBox="0 0 540 200" width="100%" style="min-width:480px">${bars}</svg></div>`}
+function backup(){return`<h2>Backup</h2><div class="card"><p>Download all business data as JSON. Store it somewhere private: it contains customer information.</p><button data-a="export">Download backup</button></div><div class="note">Restore is not built yet. Backups are for safekeeping; restore needs a reviewed import step.</div>`}
+function render(){const items=[['dashboard','Dashboard'],...Object.keys(E).map(k=>[k,E[k].t]),['backup','Backup']];
+$('#nav').innerHTML='<b>SiteSpring Admin</b>'+items.map(i=>`<a data-v="${i[0]}" class="${i[0]===V?'on':''}">${i[1]}</a>`).join('')+`<a data-a="signout">Sign out</a>`;
+$('#main').innerHTML=V==='dashboard'?dash():V==='backup'?backup():listHTML(V)}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3000)}
+async function loadAll(){for(const t of TABLES){const r=await sb.from(t).select('*');if(r.error){toast(t+': '+r.error.message);C[t]=[]}else C[t]=r.data}
+for(const k in E)C[k].sort((a,b)=>{const x=a[E[k].o],y=b[E[k].o],r=typeof x==='number'?x-y:String(x||'').localeCompare(String(y||''));return k==='services'?r:-r});render()}
+async function run(p,msg){const r=await p;if(r.error){toast('Error: '+r.error.message);return false}if(msg)toast(msg);return r.data||true}
+function form(k,id){const e=E[k],r=id?C[k].find(x=>x.id===id):{status:{service_requests:'new',projects:'pending',tasks:'todo',invoices:'draft'}[k],expense_date:today(),is_active:true,category:e.f.find(f=>f[0]==='category')?e.f.find(f=>f[0]==='category')[3][0]:undefined};
+$('#dlg').innerHTML=`<form id="f"><h3>${id?'Edit':'Add'} · ${e.t}</h3>`+e.f.map(([n,l,t,o,req])=>{const v=r[n]==null?'':r[n];let i;
+if(t==='select'){const op=(typeof o==='function'?o():o).map(x=>Array.isArray(x)?x:[x,x]);i=`<select name="${n}" ${req?'required':''}>${req&&typeof o!=='function'?'':'<option value="">-</option>'}${op.map(x=>`<option value="${esc(x[0])}"${String(x[0])===String(v)?' selected':''}>${esc(x[1])}</option>`).join('')}</select>`}
+else if(t==='textarea')i=`<textarea name="${n}" rows="3">${esc(v)}</textarea>`;else i=`<input name="${n}" type="${t}" value="${esc(String(v).slice(0,t==='date'?10:999))}" ${req?'required':''} ${t==='number'?'step="0.01" min="0"':''}>`;
+return`<label>${l}${i}</label>`}).join('')+`<button>Save</button> <button type="button" class="g" onclick="$('#dlg').close()">Cancel</button></form>`;
+$('#f').onsubmit=async ev=>{ev.preventDefault();const fd=new FormData($('#f')),o={};
+e.f.forEach(([n,,t])=>{let v=fd.get(n);o[n]=v===''?null:t==='number'?+v:n==='is_active'?v==='true':v});
+const ok=await run(id?sb.from(k).update(o).eq('id',id):sb.from(k).insert(o),'Saved');if(ok){$('#dlg').close();await loadAll()}};$('#dlg').showModal()}
+async function convert(id){const q=C.service_requests.find(x=>x.id===id);if(!q)return;
+const c=await run(sb.from('clients').insert({full_name:q.full_name,email:q.email,business_name:q.business_name}).select().single());if(!c)return;
+const p=await run(sb.from('projects').insert({client_id:c.id,project_name:q.service_type+' - '+(q.business_name||q.full_name),service_type:q.service_type}).select().single());if(!p)return;
+await run(sb.from('service_requests').update({status:'converted',client_id:c.id,project_id:p.id}).eq('id',id),'Client and project created');await loadAll()}
+async function markPaid(id){const i=C.invoices.find(x=>x.id===id);if(!i||!confirm('Mark '+i.invoice_number+' as paid ('+money(i.amount)+')? This records a payment.'))return;
+if(!await run(sb.from('invoices').update({status:'paid',paid_at:new Date().toISOString()}).eq('id',id)))return;
+await run(sb.from('payments').insert({project_id:i.project_id,invoice_id:id,amount:i.amount,payment_status:'paid'}),'Payment recorded');await loadAll()}
+function login(msg){$('#nav').innerHTML='';$('#main').innerHTML=`<div class="card" style="max-width:380px;margin:60px auto"><h2>SiteSpring Admin</h2>${msg?`<div class="note">${esc(msg)}</div>`:''}<label>Email<input id="em" type="email" autocomplete="username"></label><label>Password<input id="pw" type="password" autocomplete="current-password"></label><button data-a="login">Sign in</button></div>`}
+const isAdmin=u=>!!(u&&u.app_metadata&&u.app_metadata.role==='admin');
+async function enter(){const g=await sb.auth.getUser();user=g.data&&g.data.user;if(!isAdmin(user)){await sb.auth.signOut();return login('This account is not an authorized admin.')}await loadAll();bump()}
+async function signOut(m){try{await sb.auth.signOut()}catch(e){}C={};user=null;login(m)}
+function bump(){clearTimeout(idle);if(user)idle=setTimeout(()=>signOut('Signed out after 30 minutes of inactivity.'),1800000)}
+document.addEventListener('click',async e=>{bump();const v=e.target.closest('[data-v]');if(v){V=v.dataset.v;return render()}
+const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=b.dataset.k,id=b.dataset.id;
+if(a==='add')form(k);else if(a==='edit')form(k,id);else if(a==='convert')convert(id);else if(a==='paid')markPaid(id);
+else if(a==='del'){if(confirm('Delete this record? This cannot be undone.')&&await run(sb.from(k).delete().eq('id',id),'Deleted'))loadAll()}
+else if(a==='signout')signOut();
+else if(a==='login'){const r=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(r.error)return login('Sign-in failed. Check your email and password.');enter()}
+else if(a==='export'){const x=URL.createObjectURL(new Blob([JSON.stringify(C,null,1)],{type:'application/json'})),l=document.createElement('a');l.href=x;l.download='sitespring-backup-'+today()+'.json';l.click()}});
+document.addEventListener('keydown',e=>{bump();if(e.key==='Enter'&&e.target.id==='pw')$('[data-a=login]').click()});
+(async()=>{if(!cfg.url||!cfg.anonKey||!window.supabase)return login('Not configured: supabase-config.js (project URL and anon key) is missing or the library did not load.');
+sb=supabase.createClient(cfg.url,cfg.anonKey);const s=await sb.auth.getSession();if(s.data.session)enter();else login()})();
+</script></body></html>
