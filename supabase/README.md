@@ -17,3 +17,6 @@ Recorded in Supabase's migration history, in this order:
 - Visitors can only insert inquiries (status `new`) and read active services.
 - Everything else requires a signed-in user whose `app_metadata.role` is `admin`.
 - Invoices become `paid` only through `record_invoice_payment`, so invoices and payments cannot disagree.
+
+## Data changes made directly (not migrations)
+- Service "Portfolio Websites" (sort order 16) was added as a quote-only service (no starting price). Set a price in Admin, Services & Pricing, when decided.
