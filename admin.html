@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co; img-src 'self' data:; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'self'">
 <title>SiteSpring Admin</title>
 <style>
 :root{--bg:#f5f7fb;--card:#fff;--tx:#142238;--mu:#617087;--bd:#e3eaf3;--pr:#2563eb;--ok:#16a34a;--bad:#dc2626}
@@ -51,7 +51,7 @@ if(k==='status')return`<span class="tag">${esc(v)}</span>`;if(k==='is_active')re
 if(k==='created_at'||k==='paid_at')return esc(String(v||'').slice(0,10));return esc(v==null?'':v)}
 function listHTML(k){const e=E[k],rows=C[k]||[];
 return`<div class="top"><h2>${e.t}</h2><button data-a="add" data-k="${k}">+ Add</button></div><div class="card wrap"><table><tr>${e.c.map(c=>`<th>${c.replace(/_/g,' ')}</th>`).join('')}<th></th></tr>`+
-(rows.map(r=>`<tr>${e.c.map(c=>`<td>${cell(c,r)}</td>`).join('')}<td><button class="g" data-a="edit" data-k="${k}" data-id="${r.id}">Edit</button>${k==='service_requests'&&!r.client_id&&!['converted','spam','declined'].includes(r.status)?`<button class="g" data-a="convert" data-id="${r.id}">→ Client + project</button>`:''}${k==='invoices'&&r.status!=='paid'&&r.status!=='void'?`<button class="g" data-a="paid" data-id="${r.id}">Mark paid</button>`:''}<button class="g d" data-a="del" data-k="${k}" data-id="${r.id}">Delete</button></td></tr>`).join('')||`<tr><td colspan="9" style="color:var(--mu)">Nothing here yet.</td></tr>`)+'</table></div>'}
+(rows.map(r=>`<tr>${e.c.map(c=>`<td>${cell(c,r)}</td>`).join('')}<td><button class="g" data-a="edit" data-k="${k}" data-id="${r.id}">Edit</button>${k==='service_requests'&&!r.client_id&&!['converted','spam','declined'].includes(r.status)?`<button class="g" data-a="convert" data-id="${r.id}">→ Client + project</button>`:''}${k==='invoices'&&r.status!=='paid'&&r.status!=='void'?`<button class="g" data-a="paid" data-id="${r.id}">Mark paid</button>`:''}${k==='invoices'&&r.status==='paid'?'':`<button class="g d" data-a="del" data-k="${k}" data-id="${r.id}">Delete</button>`}</td></tr>`).join('')||`<tr><td colspan="9" style="color:var(--mu)">Nothing here yet.</td></tr>`)+'</table></div>'}
 const months=()=>{const a=[],d=new Date();for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);a.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'))}return a};
 function dash(){const inv=C.invoices||[],paid=inv.filter(i=>i.status==='paid'),ex=C.expenses||[],r=sum(paid,'amount'),x=sum(ex,'amount');
 const od=inv.filter(i=>['sent','overdue'].includes(i.status)&&i.due_date&&i.due_date<today());
@@ -66,14 +66,14 @@ $('#main').innerHTML=V==='dashboard'?dash():V==='backup'?backup():listHTML(V)}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3000)}
 async function loadAll(){for(const t of TABLES){const r=await sb.from(t).select('*');if(r.error){toast(t+': '+r.error.message);C[t]=[]}else C[t]=r.data}
 for(const k in E)C[k].sort((a,b)=>{const x=a[E[k].o],y=b[E[k].o],r=typeof x==='number'?x-y:String(x||'').localeCompare(String(y||''));return k==='services'?r:-r});render()}
-async function run(p,msg){const r=await p;if(r.error){toast('Error: '+r.error.message);return false}if(msg)toast(msg);return r.data||true}
+async function run(p,msg){const r=await p;if(r.error){const c=r.error.code,m=r.error.message||'';toast(c==='23503'?'This record is linked to other records (for example payments or invoices), so it cannot be deleted.':c==='23514'?m:c==='23505'?'That already exists (duplicate).':'Error: '+m);return false}if(msg)toast(msg);return r.data||true}
 function form(k,id){const e=E[k],r=id?C[k].find(x=>x.id===id):{status:{service_requests:'new',projects:'pending',tasks:'todo',invoices:'draft'}[k],expense_date:today(),is_active:true,category:e.f.find(f=>f[0]==='category')?e.f.find(f=>f[0]==='category')[3][0]:undefined};
-$('#dlg').innerHTML=`<form id="f"><h3>${id?'Edit':'Add'} · ${e.t}</h3>`+e.f.map(([n,l,t,o,req])=>{const v=r[n]==null?'':r[n];let i;
-if(t==='select'){const op=(typeof o==='function'?o():o).map(x=>Array.isArray(x)?x:[x,x]);i=`<select name="${n}" ${req?'required':''}>${req&&typeof o!=='function'?'':'<option value="">-</option>'}${op.map(x=>`<option value="${esc(x[0])}"${String(x[0])===String(v)?' selected':''}>${esc(x[1])}</option>`).join('')}</select>`}
-else if(t==='textarea')i=`<textarea name="${n}" rows="3">${esc(v)}</textarea>`;else i=`<input name="${n}" type="${t}" value="${esc(String(v).slice(0,t==='date'?10:999))}" ${req?'required':''} ${t==='number'?'step="0.01" min="0"':''}>`;
+$('#dlg').innerHTML=`<form id="f"><h3>${id?'Edit':'Add'} · ${e.t}</h3>${k==='invoices'&&r.status==='paid'?'<div class="note">This invoice is paid, so its status, amount and client are locked.</div>':''}`+e.f.map(([n,l,t,o,req])=>{const v=r[n]==null?'':r[n];let i;const lock=k==='invoices'&&r.status==='paid'&&['client_id','amount','status'].includes(n);
+if(t==='select'){let op=(typeof o==='function'?o():o).map(x=>Array.isArray(x)?x:[x,x]);if(k==='invoices'&&n==='status'&&!lock)op=op.filter(x=>x[0]!=='paid');if(lock&&!op.some(x=>String(x[0])===String(v)))op.push([v,v]);i=`<select name="${n}" ${req?'required':''}${lock?' disabled':''}>${req&&typeof o!=='function'?'':'<option value="">-</option>'}${op.map(x=>`<option value="${esc(x[0])}"${String(x[0])===String(v)?' selected':''}>${esc(x[1])}</option>`).join('')}</select>`}
+else if(t==='textarea')i=`<textarea name="${n}" rows="3">${esc(v)}</textarea>`;else i=`<input name="${n}" type="${t}" value="${esc(String(v).slice(0,t==='date'?10:999))}" ${req?'required':''}${lock?' disabled':''} ${t==='number'?'step="0.01" min="0"':''}>`;
 return`<label>${l}${i}</label>`}).join('')+`<button>Save</button> <button type="button" class="g" onclick="$('#dlg').close()">Cancel</button></form>`;
 $('#f').onsubmit=async ev=>{ev.preventDefault();const fd=new FormData($('#f')),o={};
-e.f.forEach(([n,,t])=>{let v=fd.get(n);o[n]=v===''?null:t==='number'?+v:n==='is_active'?v==='true':v});
+e.f.forEach(([n,,t])=>{if(!fd.has(n))return;let v=fd.get(n);o[n]=v===''?null:t==='number'?+v:n==='is_active'?v==='true':v});
 const ok=await run(id?sb.from(k).update(o).eq('id',id):sb.from(k).insert(o),'Saved');if(ok){$('#dlg').close();await loadAll()}};$('#dlg').showModal()}
 async function convert(id){const q=C.service_requests.find(x=>x.id===id);if(!q)return;
 const c=await run(sb.from('clients').insert({full_name:q.full_name,email:q.email,business_name:q.business_name}).select().single());if(!c)return;
