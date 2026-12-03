@@ -140,6 +140,7 @@ String(data.get("details")||"").trim()
 status:"new"
 };
 const config=window.SITESPRING_SUPABASE_CONFIG||{};
+if(!request.full_name||!request.email||!request.service_type||!String(data.get("details")||"").trim()){statusMessage.textContent="Please fill in your name, email, service and project details.";return}
 const configured=Boolean(config.url&&config.anonKey);
 const sub=window.__sub=window.__sub||{busy:false,sig:"",at:0};
 const sig=(request.email+"|"+request.service_type+"|"+request.message).toLowerCase();

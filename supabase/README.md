@@ -13,6 +13,7 @@ Recorded in Supabase's migration history, in this order:
 4. `payment_integrity_and_hardening` - triggers that stop a paid invoice or its payment from being changed inconsistently. Payments can no longer be deleted by cascade (RESTRICT). One paid payment per invoice.
 
 5. `refund_workflow` - `refund_invoice_payment(p_invoice_id, p_reason)`: admin-only, atomic. The payment becomes `refunded` (kept as a permanent record) and the invoice becomes `void`, with the reason added to the invoice notes. The invoice and payment guard triggers allow exactly this one transition and nothing else. Refunded payments cannot be deleted or changed. To correct a mistake, refund, then create a new invoice.
+6. `inquiry_not_blank_check` - rejects inquiries whose name, email or service is only whitespace (constraint `service_requests_not_blank_chk`).
 
 ## Security model
 - The browser uses only the project URL and the public anon key (`supabase-config.js`). Never put a service-role key in browser code.
