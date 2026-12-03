@@ -12,6 +12,8 @@ Recorded in Supabase's migration history, in this order:
 3. `record_invoice_payment_rpc` - `record_invoice_payment(p_invoice_id)`: records a payment and marks the invoice paid in one transaction, with a row lock.
 4. `payment_integrity_and_hardening` - triggers that stop a paid invoice or its payment from being changed inconsistently. Payments can no longer be deleted by cascade (RESTRICT). One paid payment per invoice.
 
+5. `refund_workflow` - `refund_invoice_payment(p_invoice_id, p_reason)`: admin-only, atomic. The payment becomes `refunded` (kept as a permanent record) and the invoice becomes `void`, with the reason added to the invoice notes. The invoice and payment guard triggers allow exactly this one transition and nothing else. Refunded payments cannot be deleted or changed. To correct a mistake, refund, then create a new invoice.
+
 ## Security model
 - The browser uses only the project URL and the public anon key (`supabase-config.js`). Never put a service-role key in browser code.
 - Visitors can only insert inquiries (status `new`) and read active services.
@@ -20,3 +22,5 @@ Recorded in Supabase's migration history, in this order:
 
 ## Data changes made directly (not migrations)
 - Service "Portfolio Websites" (sort order 16) was added as a quote-only service (no starting price). Set a price in Admin, Services & Pricing, when decided.
+- The invoice number counter was reset to 1 after rollback-only tests had advanced it (there were no invoices at the time), so the first real invoice is INV-0001.
+- Payments are manual records. No payment provider is connected, and nothing on the website charges cards.
