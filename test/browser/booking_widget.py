@@ -1,4 +1,5 @@
 import http.server, threading, functools, json, re, datetime, time
+import sys
 from playwright.sync_api import sync_playwright
 import os; ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
 h=functools.partial(http.server.SimpleHTTPRequestHandler,directory=ROOT); h.log_message=lambda *a,**k:None
@@ -139,3 +140,4 @@ with sync_playwright() as p:
     ok('B: no third-party requests, no console errors',not [r for r in pg.reqs if not (r[1].startswith('http://127.0.0.1') or r[1].startswith(SB+'/rest/v1/rpc/') or r[1].startswith('data:'))] and not pg.errs,pg.errs)
     b.close()
 print(sum(res),'/',len(res))
+sys.exit(0 if all(res) else 1)

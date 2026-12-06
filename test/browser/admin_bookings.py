@@ -1,4 +1,5 @@
 import threading,http.server,socketserver,functools,json,re
+import sys
 from playwright.sync_api import sync_playwright
 import os; REPO=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -86,3 +87,4 @@ with sync_playwright() as p:
     pg=new(True,390);go(pg,'bookings');pg.click('button[data-bk=filter][data-s=all]');ok('mobile 390: bookings view does not overflow horizontally',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
     br.close()
 print(sum(res),'/',len(res))
+sys.exit(0 if all(res) else 1)

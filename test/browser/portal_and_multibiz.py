@@ -1,4 +1,5 @@
 import threading,http.server,socketserver,functools,json,re
+import sys
 from playwright.sync_api import sync_playwright
 import os; REPO=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -78,3 +79,4 @@ with sync_playwright() as p:
     pg=new(PU,fx([BA],[dict(business_id='bizA',role='owner')],[a for a in APP if a['business_id']=='bizA']),w=390,ready='#bk-root table');ok('portal 390px: no horizontal overflow',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
     br.close()
 print(sum(res),'/',len(res))
+sys.exit(0 if all(res) else 1)

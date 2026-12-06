@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import sys
 """Owner portal + Founder 'Businesses' management UI, against the in-memory supabase-js stub. This tests the SCREENS (what they send and show).
 Database rules are tested separately in test/sql/phase2.sql and test/e2e/."""
 import threading,http.server,socketserver,functools,json,re,os
@@ -150,3 +151,4 @@ c.auth.mfa={state:{aal:window.__AAL||'aal1',next:window.__NEXT||'aal1',factors:w
     ok('390px: management screen has no horizontal page overflow',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
     br.close()
 print(sum(res),'/',len(res))
+sys.exit(0 if all(res) else 1)
