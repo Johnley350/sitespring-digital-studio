@@ -29,3 +29,36 @@ Update Terms/Privacy/payment wording (they currently say the site does not take 
 
 ## Tests so far
 Offline only (mock PayPal + in-memory DB): 15 Node tests; migration SQL run inside a rolled-back transaction on production (nothing persisted); pay.html browser tests with mocked API. **No real PayPal sandbox call has been made.**
+
+---
+## Sandbox setup, step by step (free; no payment, no live mode)
+**A. PayPal sandbox app**
+1. Go to developer.paypal.com and log in with your PayPal account (a normal free account is enough).
+2. Open **Apps & Credentials**, switch the toggle at the top to **Sandbox**.
+3. Click **Create App**. Name: `SiteSpring Sandbox`. Type: **Merchant**. Click **Create App**.
+4. On the app page you will see **Client ID** and **Secret** (click Show). Keep this tab open; copy them straight into Supabase (section C). Do not paste them into chat, email or GitHub.
+5. Left menu **Testing Tools > Sandbox Accounts**: PayPal auto-creates a **Business** (receiver) and a **Personal** (buyer) test account. Use the Personal one to pay. Its password is shown under account details ("View/Edit account"). These are fake accounts with fake money.
+
+**B. Sandbox webhook** (on the same app page, scroll to **Webhooks**, **Add Webhook**)
+1. Webhook URL: `https://jyzogizsoobgoipsuxkm.supabase.co/functions/v1/paypal-payments/webhook`
+2. Select these events: Checkout order approved; Payment capture completed, denied, pending, refunded, reversed.
+3. Save. Copy the **Webhook ID** shown (a short code). Do NOT use the "Webhooks Simulator": its fake events cannot pass signature verification and will be rejected, which is correct.
+
+**C. Supabase secrets** (Supabase dashboard > project > **Edge Functions > Secrets > Add new secret**; or `supabase secrets set NAME=value` on your own computer)
+| Secret name | Value |
+|---|---|
+| `PAYPAL_CLIENT_ID` | Client ID from step A4 |
+| `PAYPAL_CLIENT_SECRET` | Secret from step A4 |
+| `PAYPAL_WEBHOOK_ID` | Webhook ID from step B3 |
+| `PAYPAL_ENV` | `sandbox` |
+| `SITE_URL` | `https://johnley350.github.io/sitespring-digital-studio` |
+Do not add `PAYPAL_LIVE_CONFIRM`. Do not add anything starting with `SUPABASE_` (provided automatically).
+
+## Pre-deployment checklist
+- [ ] Owner has approved applying the migration (additive only: 2 invoice columns, 4 payment columns, 2 new tables; every existing invoice gets a pay token and kind=full; no existing value changes).
+- [ ] Be aware: once the pay link feature is on, any invoice in `sent`/`overdue` status becomes payable by whoever has its link. Existing real `sent` invoices only get a link if you copy it from Admin.
+- [ ] Secrets in section C set (sandbox values only).
+- [ ] Function deployed with JWT verification OFF (required so PayPal and customers can call it; every route validates itself).
+- [ ] Function health: calling `status` with a bad token returns 400, not 503 (503 = missing secrets).
+- [ ] Only then set `apiBase` in `pay-config.js` and push.
+- [ ] Test with ZZ_TEST invoice only; clean up only ZZ_TEST rows afterwards (payments/invoices are protected by RESTRICT FKs, so cleanup must remove the payment, order and event rows first, and needs your approval).

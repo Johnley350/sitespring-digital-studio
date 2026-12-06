@@ -141,7 +141,9 @@ export function createHandler({ env, fetch, db, rand = () => crypto.randomUUID()
           const res = await db.recordOnlinePayment({ invoice_id: order.invoice_id, order_id: orderId, capture_id: r.id, amount: cap.amount.value, currency: 'USD', event_id: event.id });
           return done('processed', res.result, ids);
         } catch (e) {
-          const code = String(e.message || '').match(/[A-Z_]{6,}/)?.[0] || 'ERROR';
+          const RULES = ['ALREADY_PAID', 'NOT_PAYABLE', 'AMOUNT_MISMATCH', 'CURRENCY_MISMATCH', 'UNKNOWN_ORDER', 'INVOICE_NOT_FOUND'];
+          const code = RULES.find((c) => String(e.message || '').includes(c));
+          if (!code) throw e;   // transient/unknown error: outer handler marks the event failed and PayPal redelivers
           await db.updateOrder(orderId, 'needs_review');
           return done('needs_review', 'not recorded: ' + code, ids);
         }

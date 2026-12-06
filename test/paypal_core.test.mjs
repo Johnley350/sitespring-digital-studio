@@ -12,7 +12,7 @@ function world(over = {}) {
     getOrder: async (id) => s.orders[id] || null,
     insertOrder: async (o) => { s.orders[o.order_id] = { ...o }; },
     updateOrder: async (id, st) => { s.orders[id].status = st; },
-    insertEvent: async (e) => { if (s.events[e.event_id]) return false; s.events[e.event_id] = { ...e, status: 'received' }; return true; },
+    insertEvent: async (e) => { const x = s.events[e.event_id]; if (x && !['failed', 'received'].includes(x.status)) return false; s.events[e.event_id] = { ...e, status: 'received' }; return true; },
     updateEvent: async (id, p) => { Object.assign(s.events[id], p); },
     recordOnlinePayment: async (a) => {   // mirrors the SQL function
       const inv = s.invoices[a.invoice_id];
@@ -141,4 +141,14 @@ test('status route exposes only number, amount, status; never secrets or client 
 test('no secrets in any response', async () => {
   const w = world(); const all = [await post(w.app, 'create-order', { token: TOKEN }), await post(w.app, 'create-order', { token: 'x' }), await post(w.app, 'webhook', 'not json')];
   assert.ok(!JSON.stringify(all).match(/"sec"|"tok"|Basic |access_token/));
+});
+
+test('event that failed internally is reprocessed on PayPal redelivery (no lost payment, still one payment)', async () => {
+  const w = world(); await post(w.app, 'create-order', { token: TOKEN }); const id = Object.keys(w.s.orders)[0];
+  const ev = completed(w.s, id, { eid: 'E1' }); const real = w.s.invoices; let boom = true;
+  const orig = w.s.invoices.i1; Object.defineProperty(w.s.invoices, 'i1', { get() { if (boom) { boom = false; throw new Error('db down'); } return orig; } });
+  const r1 = await post(w.app, 'webhook', ev, SIG); assert.equal(r1.status, 500); assert.equal(w.s.events.E1.status, 'failed');
+  const r2 = await post(w.app, 'webhook', ev, SIG); assert.equal(r2.status, 200);
+  assert.equal(w.s.payments.length, 1); assert.equal(orig.status, 'paid');
+  assert.equal((await post(w.app, 'webhook', ev, SIG)).body.result, 'duplicate_event');
 });
