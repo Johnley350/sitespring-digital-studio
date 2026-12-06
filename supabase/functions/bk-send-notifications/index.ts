@@ -7,9 +7,19 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { runBatch, senderFromEnv } from './core.mjs';
 
+// Compare the secrets by their SHA-256 digests, byte by byte without early exit, so response time does not leak how much matched.
+async function sameSecret(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [x, y] = await Promise.all([crypto.subtle.digest('SHA-256', enc.encode(a)), crypto.subtle.digest('SHA-256', enc.encode(b))]);
+  const u = new Uint8Array(x), v = new Uint8Array(y); let d = 0;
+  for (let i = 0; i < u.length; i++) d |= u[i] ^ v[i];
+  return d === 0;
+}
+
 Deno.serve(async (req) => {
   const secret = Deno.env.get('BK_CRON_SECRET');
-  if (!secret || req.headers.get('x-cron-secret') !== secret) return new Response('forbidden', { status: 403 });
+  if (req.method !== 'POST') return new Response('method not allowed', { status: 405 });
+  if (!secret || secret.length < 24 || !(await sameSecret(req.headers.get('x-cron-secret') || '', secret))) return new Response('forbidden', { status: 403 });
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   const dryRun = Deno.env.get('BK_EMAIL_DRY_RUN') === 'true';
   let send;

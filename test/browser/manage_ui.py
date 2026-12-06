@@ -22,6 +22,7 @@ window.__DB.bk_outbox=[{{id:'o1',business_id:'bizA',kind:'customer_received',to_
 const _cc=window.supabase.createClient;window.supabase.createClient=function(){{const c=_cc.apply(this,arguments);c.auth.getUser=async()=>({{data:{{user:{{id:'me-id',email:'me@example.invalid',app_metadata:{{role:'{role}'}}}}}}}});
  c.rpc=function(n,a){{window.__LOG.push({{rpc:n,args:a}});
   if(n==='bk_create_invite')return Promise.resolve({{data:{{code:'AAAAA-BBBBB-CCCCC-DDDDD',role:a.p_role,expires_at:'2030-03-01T00:00:00Z'}},error:null}});
+  if(n==='bk_admin_overview')return Promise.resolve({{data:[{{id:'bizA',slug:'lumen-lace',name:'Lumen & Lace Salon (demo)',status:'active',booking_enabled:true,owners:1,staff:2,services:5,open_days:5,pending:3,upcoming:4,last_request_at:'2030-01-02T11:00:00Z',setup_gaps:[]}},{{id:'bizB',slug:'bella-barbers',name:'Bella <b>Barbers</b>',status:'paused',booking_enabled:true,owners:0,staff:0,services:0,open_days:0,pending:0,upcoming:0,last_request_at:null,setup_gaps:['no owner yet','no services']}}],error:null}});
   if(n==='bk_list_members')return Promise.resolve({{data:[{{user_id:'me-id',email:'founder@example.invalid',role:'owner'}},{{user_id:'u2',email:'staff@example.invalid',role:'staff'}}],error:null}});
   if(n==='bk_claim_invite')return Promise.resolve({{data:a.p_code==='GOOD'?{{ok:true,business:'Lumen',role:'staff'}}:{{ok:false,error:'INVALID_INVITE'}},error:null}});
   if(n==='bk_erase_customer')return Promise.resolve({{data:{{erased:2,skipped_open:1}},error:null}});
@@ -116,7 +117,13 @@ with sync_playwright() as p:
     # ---------- Founder ----------
     AU='http://127.0.0.1:8775/admin.html'
     BB=dict(BA,id='bizB',slug='bella-barbers',name='Bella Barbers (test)')
-    pg=new(AU,fx([BA,BB],[dict(business_id='bizB',user_id='u2',role='staff',label=None),dict(business_id='bizB',user_id='u3',role='owner',label=None)],role='admin'),ready='nav a[data-v=dashboard]');pg.click('nav a[data-v=businesses]');pg.wait_for_selector('#bkm-root .card button[data-m=tab]')
+    pg=new(AU,fx([BA,BB],[dict(business_id='bizB',user_id='u2',role='staff',label=None),dict(business_id='bizB',user_id='u3',role='owner',label=None)],role='admin'),ready='nav a[data-v=dashboard]');pg.click('nav a[data-v=businesses]');pg.wait_for_selector('#bkm-root button[data-m=open]')
+    ov=pg.inner_text('#bkm-root')
+    ok('founder overview: lists both businesses with counts, status and setup gaps',pg.locator('button[data-m=open]').count()==2 and '2 businesses' in ov and '3 requests waiting' in ov and '4 upcoming' in ov and '1 need setup attention' in ov and 'no owner yet, no services' in ov and 'paused' in ov and 'never' in ov,ov)
+    ok('founder overview: business names are shown as text, not markup',pg.locator('#bkm-root b:text-is("Barbers")').count()==0 and 'Bella <b>Barbers</b>' in ov)
+    ok('founder overview: built from the one overview function',[c for c in pg.evaluate('window.__LOG') if c.get('rpc')=='bk_admin_overview'][-1:]!=[])
+    pg.locator('button[data-m=open][data-id=bizB]').click();pg.wait_for_selector('#bkm-root .card button[data-m=tab]')
+    ok('founder: Manage opens that business; back button returns to the overview',pg.locator('button[data-m=ov]').count()==1)
     ok('founder: picker lists every business; "+ New business" present',pg.locator('[data-m=biz] option').count()==2 and pg.locator('button[data-m=new]').count()==1)
     pg.click('button[data-m=tab][data-t=settings]');pg.wait_for_selector('[name=status]');ok('founder: sees the status (pause) control',pg.locator('[name=status]').count()==1)
     pg.select_option('[name=status]','paused');pg.click('form[data-m=settings] button');pg.wait_for_timeout(300);bu=last(pg,table='bk_businesses',op='update');ok('founder pauses a business',bu and bu[-1]['payload']['status']=='paused' and bu[-1]['filters']==[['id','bizB']],bu)   # picker starts on the first business alphabetically (Bella)

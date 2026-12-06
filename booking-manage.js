@@ -21,7 +21,7 @@ var ACTION={'service.created':'Added a service','service.updated':'Changed a ser
 function detail(d){if(!d)return'';var o=[];Object.keys(d).forEach(function(k){var v=d[k];if(v&&typeof v==='object'&&'to' in v)o.push(k+': '+(v.from==null?'(none)':v.from)+' → '+(v.to==null?'(none)':v.to));else if(v!=null&&typeof v!=='object'&&k!=='user_id')o.push(k+': '+v)});return o.slice(0,6).join(' · ')}
 
 function mount(root,o){
- var sb=o.sb,toast=o.toast||function(){},S={biz:[],mem:{},sel:null,tab:'services',data:{},ok:null,msg:'',invite:null,emails:{}};
+ var sb=o.sb,toast=o.toast||function(){},S={biz:[],mem:{},sel:null,tab:'services',data:{},ok:null,msg:'',invite:null,emails:{},view:o.founder?'overview':'business',ov:[]};
  function me(){return o.userId}
  function role(id){return S.mem[id]||(o.founder?'founder':'')}
  function isOwner(id){var r=role(id);return r==='owner'||r==='founder'}
@@ -30,7 +30,9 @@ function mount(root,o){
   var b=await sb.from('bk_businesses').select('*').order('name');
   if(b.error){S.ok=false;S.msg=b.error.message;return paint()}
   var m=await sb.from('bk_members').select('business_id,user_id,role,label');S.mem={};S.members=m.data||[];S.members.forEach(function(x){if(x.user_id===me())S.mem[x.business_id]=x.role});
-  S.biz=b.data||[];S.ok=true;if(!S.sel||!cur())S.sel=S.biz.length?S.biz[0].id:null;await loadTab()}
+  S.biz=b.data||[];S.ok=true;if(!S.sel||!cur())S.sel=S.biz.length?S.biz[0].id:null;
+  if(o.founder){var ov=await sb.rpc('bk_admin_overview');S.ov=Array.isArray(ov.data)?ov.data:[];S.ovErr=ov.error?emsg(ov.error):''}
+  if(o.founder&&S.view==='overview')return paint();await loadTab()}
  async function loadTab(){
   var id=S.sel,t=S.tab,d=S.data;if(!id){return paint()}
   if(!isOwner(id)){return paint()}
@@ -44,10 +46,20 @@ function mount(root,o){
   paint()}
  function tabs(){var T=[['services','Services & prices'],['hours','Opening hours'],['team','Team'],['settings','Settings'],['activity','Activity'],['privacy','Privacy tools'],['embed','Website embed']];
   return'<div class="card">'+T.map(function(t){return'<button class="g'+(S.tab===t[0]?' on':'')+'" data-m="tab" data-t="'+t[0]+'">'+t[1]+'</button>'}).join(' ')+'</div>'}
+ function vOverview(){
+  var h='<div class="top"><h2>All businesses</h2><span><button data-m="refresh" class="g">Refresh</button> <button data-m="new">+ New business</button></span></div>';
+  if(S.ovErr)h+='<div class="note">Could not load the overview ('+esc(S.ovErr)+'). Showing the list only.</div>';
+  if(!S.biz.length)return h+'<div class="note">No businesses yet. Use "New business" to onboard the first client.</div>';
+  var tot=S.ov.reduce(function(a,x){a.p+=+x.pending||0;a.u+=+x.upcoming||0;a.g+=(x.setup_gaps||[]).length?1:0;return a},{p:0,u:0,g:0});
+  h+='<div class="card"><b>'+S.ov.length+'</b> businesses &middot; <b>'+tot.p+'</b> requests waiting &middot; <b>'+tot.u+'</b> upcoming appointments &middot; <b>'+tot.g+'</b> need setup attention</div>';
+  h+='<div class="card wrap"><table><tr class="hd"><th>business</th><th>status</th><th>waiting</th><th>upcoming</th><th>services</th><th>team</th><th>last request</th><th>setup</th><th></th></tr>'
+   +S.ov.map(function(x){var g=(x.setup_gaps||[]);return'<tr><td><b>'+esc(x.name)+'</b><div class="mu">'+esc(x.slug)+'</div></td><td>'+(x.status==='active'?(x.booking_enabled?'<span class="tag">live</span>':'<span class="tag">booking off</span>'):'<span class="tag">paused</span>')+'</td><td>'+esc(x.pending)+'</td><td>'+esc(x.upcoming)+'</td><td>'+esc(x.services)+'</td><td>'+esc(x.owners)+' owner, '+esc(x.staff)+' staff</td><td>'+(x.last_request_at?esc(when(x.last_request_at)):'never')+'</td><td>'+(g.length?'<span class="m-warn">'+esc(g.join(', '))+'</span>':'ready')+'</td><td><button class="g" data-m="open" data-id="'+esc(x.id)+'">Manage</button></td></tr>'}).join('')+'</table></div>';
+  return h}
  function paint(){
+  if(o.founder&&S.view==='overview'&&S.ok){root.innerHTML=vOverview();return}
   if(S.ok===null){root.innerHTML='<div class="card">Loading...</div>';return}
   if(!S.ok){root.innerHTML='<h2>Manage business</h2><div class="note">Not available yet: the booking database has not been set up, or this account has no access. ('+esc(S.msg)+')</div>';return}
-  var h='<div class="top"><h2>Manage business</h2><span>'+(S.biz.length>1||o.founder?'<label class="m-inl">Business <select data-m="biz">'+S.biz.map(function(b){return'<option value="'+esc(b.id)+'"'+(b.id===S.sel?' selected':'')+'>'+esc(b.name)+'</option>'}).join('')+'</select></label> ':'')+(o.founder?'<button data-m="new">+ New business</button>':'')+'</span></div>';
+  var h='<div class="top"><h2>Manage business</h2><span>'+(S.biz.length>1||o.founder?'<label class="m-inl">Business <select data-m="biz">'+S.biz.map(function(b){return'<option value="'+esc(b.id)+'"'+(b.id===S.sel?' selected':'')+'>'+esc(b.name)+'</option>'}).join('')+'</select></label> ':'')+(o.founder?'<button class="g" data-m="ov">All businesses</button> <button data-m="new">+ New business</button>':'')+'</span></div>';
   if(!S.biz.length){root.innerHTML=h+'<div class="note">'+(o.founder?'No businesses yet. Use "New business" to onboard the first client.':'This account is not a member of any business yet. If you were given an invitation code, enter it below.')+'</div>'+claimBox();return}
   var b=cur();
   if(!isOwner(b.id)){root.innerHTML=h+'<div class="note">You are a staff member of '+esc(b.name)+'. Only owners can change services, hours, team and settings. Use the Bookings tab to handle appointments.</div>'+claimBox();return}
@@ -144,7 +156,8 @@ function mount(root,o){
  /* ---- embed ---- */
  function base(){try{return location.href.replace(/[^\/]*$/,'')}catch(e){return'https://YOUR-SITE/'}}
  function snippet(b,bs){return'<link rel="stylesheet" href="'+bs+'booking-widget.css">\n<div data-bk-widget="'+b.slug+'"></div>\n<script src="'+bs+'supabase-config.js"><\/script>\n<script src="'+bs+'booking-widget.js"><\/script>'}
- function vEmbed(b){return'<div class="note">Paste this where the booking form should appear on the client’s website. The form builds itself from this business’s own services and hours. Change the address if the files are hosted somewhere else.</div>'
+ function pageLink(b){var o='';try{o=location.href.replace(/[^\/]*$/,'')}catch(e){}return o+'book.html?b='+b.slug}
+ function vEmbed(b){return'<div class="card"><b>Ready-made booking page</b><div class="mu">No website needed: share this link (or a QR code) with customers. It shows only this business.</div><input readonly id="m-plink" value="'+esc(pageLink(b))+'" aria-label="Booking page link"></div>'+'<div class="note">Paste this where the booking form should appear on the client’s website. The form builds itself from this business’s own services and hours. Change the address if the files are hosted somewhere else.</div>'
   +'<div class="card"><label>Where the SiteSpring files are hosted<input id="m-base" value="'+esc(base())+'"></label><pre class="m-pre" id="m-snip">'+esc(snippet(b,base()))+'</pre><button class="g" data-m="copy-snip">Copy</button>'
   +'<div class="mu m-mt">If the website uses a Content-Security-Policy, allow the SiteSpring files in <code>script-src</code> and <code>style-src</code>, and your Supabase project URL in <code>connect-src</code>. The web name for this business is <b>'+esc(b.slug)+'</b>.</div></div>'}
 
@@ -164,7 +177,7 @@ function mount(root,o){
 
  root.addEventListener('click',function(e){var b=e.target.closest('[data-m]');if(!b||b.tagName==='FORM')return;var k=b.dataset.m,tr=b.closest('tr');
   if(k==='tab'){S.tab=b.dataset.t;S.invite=null;loadTab()}else if(k==='svc-add')svcAdd(tr);else if(k==='svc-save')svcSave(tr,b.dataset.id);else if(k==='svc-del')svcDel(b.dataset.id);
-  else if(k==='rm')removeM(b.dataset.u,b.dataset.r);else if(k==='revoke')revoke(b.dataset.id);else if(k==='new')newBiz();
+  else if(k==='rm')removeM(b.dataset.u,b.dataset.r);else if(k==='revoke')revoke(b.dataset.id);else if(k==='new')newBiz();else if(k==='open'){S.sel=b.dataset.id;S.view='business';S.tab='services';S.invite=null;loadTab()}else if(k==='ov'||k==='refresh'){S.view='overview';loadBiz()}
   else if(k==='copy'){try{navigator.clipboard.writeText(S.invite.code);toast('Copied')}catch(x){toast('Select the code and copy it.')}}
   else if(k==='copy-snip'){try{navigator.clipboard.writeText(document.getElementById('m-snip').textContent);toast('Copied')}catch(x){toast('Select the text and copy it.')}}});
  root.addEventListener('submit',function(e){var f=e.target,k=f.dataset&&f.dataset.m;if(!k)return;e.preventDefault();

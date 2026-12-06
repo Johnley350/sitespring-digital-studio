@@ -14,5 +14,6 @@ run "browser: booking widget"      python3 test/browser/booking_widget.py
 run "browser: Founder bookings"    python3 test/browser/admin_bookings.py
 run "browser: portal + multi-biz"  python3 test/browser/portal_and_multibiz.py
 run "browser: management screens"  python3 test/browser/manage_ui.py
+run "browser: per-business booking page + mobile" python3 test/browser/book_page.py
 run "end-to-end: real widget + real SQL functions" bash test/e2e/run.sh
 echo -e "$SUM"; [ $FAIL = 0 ] && echo "ALL SUITES PASS" || { echo "SOME SUITES FAILED"; exit 1; }

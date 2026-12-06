@@ -390,6 +390,61 @@ begin
 end $f$;
 
 -- ---------- privileges (default Supabase grants are removed, then only what is needed is granted) ----------
+-- ---------- Founder overview: one row per business, computed in the database (no appointment data is pulled into the browser) ----------
+create or replace function public.bk_admin_overview() returns jsonb
+language plpgsql stable security definer set search_path to '' as $f$
+begin
+  if not coalesce(public.is_admin(), false) then raise exception 'FORBIDDEN' using errcode = '42501'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'id', b.id, 'slug', b.slug, 'name', b.name, 'status', b.status, 'booking_enabled', b.booking_enabled,
+      'notifications_enabled', b.notifications_enabled, 'has_privacy_url', b.privacy_url is not null,
+      'owners', (select count(*) from public.bk_members m where m.business_id = b.id and m.role = 'owner'),
+      'staff', (select count(*) from public.bk_members m where m.business_id = b.id and m.role <> 'owner'),
+      'services', (select count(*) from public.bk_services s where s.business_id = b.id and s.is_active),
+      'open_days', (select count(*) from public.bk_hours h where h.business_id = b.id),
+      'pending', (select count(*) from public.bk_appointments a where a.business_id = b.id and a.status = 'pending'),
+      'upcoming', (select count(*) from public.bk_appointments a where a.business_id = b.id and a.status in ('approved','rescheduled') and a.appt_date >= (now() at time zone b.timezone)::date),
+      'last_request_at', (select max(a.created_at) from public.bk_appointments a where a.business_id = b.id),
+      'created_at', b.created_at,
+      'setup_gaps', to_jsonb(array_remove(array[
+         case when not exists (select 1 from public.bk_members m where m.business_id = b.id and m.role = 'owner') then 'no owner yet' end,
+         case when not exists (select 1 from public.bk_services s where s.business_id = b.id and s.is_active) then 'no services' end,
+         case when not exists (select 1 from public.bk_hours h where h.business_id = b.id) then 'no opening hours' end,
+         case when b.privacy_url is null and b.require_consent then 'no privacy notice link' end], null))
+    ) order by b.name) from public.bk_businesses b), '[]'::jsonb);
+end $f$;
+
+-- ---------- scale: indexes and a date-bounded slot query ----------
+-- Phase 1 compared (appt_date + start_time) with a computed value, which cannot use an index, so every slot check read
+-- ALL of a business's active bookings. The extra date bounds below let the index on (business_id, appt_date, start_time) work.
+-- Appointments never span midnight (they must fit inside one day's opening hours), so +-1 day is a safe margin.
+create or replace function public.bk__slots(p_business uuid, p_date date, p_service uuid, p_exclude uuid)
+returns setof time language plpgsql stable security definer set search_path to '' as $f$
+declare b public.bk_businesses%rowtype; svc public.bk_services%rowtype; h public.bk_hours%rowtype; nowl timestamp;
+begin
+  select * into b from public.bk_businesses where id = p_business;
+  if not found or p_date is null then return; end if;
+  select * into svc from public.bk_services where id = p_service and business_id = b.id and is_active;
+  if not found then return; end if;
+  nowl := now() at time zone b.timezone;
+  if p_date < nowl::date or p_date > nowl::date + b.horizon_days then return; end if;
+  select * into h from public.bk_hours where business_id = b.id and dow = extract(dow from p_date)::int;
+  if not found then return; end if;
+  return query
+    select g.ts::time from generate_series(p_date::timestamp + h.open_time,
+                                           p_date::timestamp + h.close_time - make_interval(mins => svc.duration_min),
+                                           make_interval(mins => b.slot_minutes)) as g(ts)
+    where g.ts > nowl + make_interval(mins => b.lead_minutes)
+      and (select count(*) from public.bk_appointments a
+           where a.business_id = b.id and a.status in ('pending','approved','rescheduled') and (p_exclude is null or a.id <> p_exclude)
+             and a.appt_date between p_date - 1 and p_date + 1
+             and (a.appt_date + a.start_time) < g.ts + make_interval(mins => svc.duration_min)
+             and (a.appt_date + a.start_time) + make_interval(mins => a.duration_min) > g.ts) < b.capacity
+    order by 1;
+end $f$;
+create index if not exists bk_appt_biz_date_idx on public.bk_appointments (business_id, appt_date desc, start_time);
+create index if not exists bk_appt_email_idx on public.bk_appointments (business_id, lower(customer_email));
+
 revoke all on public.bk_audit_log, public.bk_throttle, public.bk_outbox, public.bk_invites from anon, authenticated, public;
 grant select on public.bk_audit_log, public.bk_outbox to authenticated;
 grant select (id, business_id, role, label, created_at, expires_at, used_at) on public.bk_invites to authenticated;     -- never the code hash
@@ -397,10 +452,11 @@ grant delete on public.bk_invites to authenticated;
 revoke all on function public.bk__diff(jsonb,jsonb), public.bk__audit_trg(), public.bk__hit(text,integer), public.bk__visitor_key(uuid), public.bk__clean1(text),
   public.bk__notify_trg(), public.bk_outbox_claim(integer), public.bk_outbox_mark(uuid,boolean,text), public.bk__make_invite(uuid,text,text,integer),
   public.bk_create_invite(uuid,text,text,integer), public.bk_claim_invite(text,text), public.bk_remove_staff(uuid,uuid),
-  public.bk_admin_create_business(text,text,text,integer,jsonb,jsonb,text), public.bk__erase(uuid,text,text,integer),
+  public.bk_admin_create_business(text,text,text,integer,jsonb,jsonb,text), public.bk_admin_overview(), public.bk__erase(uuid,text,text,integer),
   public.bk_erase_customer(uuid,text), public.bk_anonymize_old(uuid,integer), public.bk_housekeeping(integer),
   public.bk_request_appointment(text,text,date,time,text,text,text,text,boolean), public.bk_public_catalog(text) from public, anon, authenticated;
 grant execute on function public.bk_request_appointment(text,text,date,time,text,text,text,text,boolean), public.bk_public_catalog(text) to anon, authenticated;
+grant execute on function public.bk_admin_overview() to authenticated;
 grant execute on function public.bk_create_invite(uuid,text,text,integer), public.bk_claim_invite(text,text), public.bk_remove_staff(uuid,uuid),
   public.bk_admin_create_business(text,text,text,integer,jsonb,jsonb,text), public.bk_erase_customer(uuid,text), public.bk_anonymize_old(uuid,integer) to authenticated;
 do $$ begin

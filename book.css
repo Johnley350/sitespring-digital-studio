@@ -1,0 +1,11 @@
+/* Standalone per-business booking page (book.html?b=<web name>). Mobile first. */
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#f6f6f3;color:#1d1d1f;font:16px/1.5 system-ui,sans-serif}
+.bp{max-width:36rem;margin:0 auto;padding:1.25rem 16px 3rem}
+.bp header{margin-bottom:1rem}
+.bp h1{font-size:1.6rem;line-height:1.2;margin:.1rem 0 .4rem;overflow-wrap:anywhere}
+.bp-kicker{margin:0;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#555}
+.bp-sub{margin:0;color:#444}
+#bp-host{background:#fff;border:1px solid #ddd;border-radius:12px;padding:.4rem 1rem 1.2rem}
+.bp-msg{padding:1rem 0}
+.bp-foot{margin-top:1.2rem;font-size:.8rem;color:#666}

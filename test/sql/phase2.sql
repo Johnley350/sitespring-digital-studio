@@ -329,3 +329,44 @@ do $$ begin
      and (select count(*) from information_schema.role_table_grants where table_schema='public' and table_name='bk_throttle' and grantee='authenticated') = 0);
   perform t.rec('SCHEMA2: CRM/invoices/payments rows untouched by phase 2', (select count(*) from public.clients) = 1 and (select count(*) from public.invoices) = 1 and (select count(*) from public.payments) = 1);
 end $$;
+
+-- ===== P10. Scale and slot-query correctness (phase 3) =====
+do $$ declare B uuid; S uuid; d date; n1 int; n2 int; t0 timestamptz; ms numeric; tgt date;
+begin
+  insert into public.bk_businesses(slug,name,horizon_days,capacity,lead_minutes) values ('p3-scale','P3 Scale',365,1,0) returning id into B;
+  insert into public.bk_hours(business_id,dow,open_time,close_time) select B,g,'09:00','17:00' from generate_series(0,6) g;
+  insert into public.bk_services(business_id,name,category,price_text,duration_min) values (B,'Cut','Hair','$10',60) returning id into S;
+  tgt := (now() at time zone 'America/New_York')::date + 20;
+  select count(*) into n1 from public.bk__slots(B,tgt,S,null);
+  -- bookings on the neighbouring days (late and early) must not remove any slot from the target day
+  insert into public.bk_appointments(business_id,service_id,service_name,price_text,duration_min,appt_date,start_time,customer_name,customer_email,customer_phone,status)
+    values (B,S,'Cut','$10',60,tgt-1,'16:00','Neighbour','n1@x.test','5551234567','approved'),(B,S,'Cut','$10',60,tgt+1,'09:00','Neighbour','n2@x.test','5551234567','approved');
+  select count(*) into n2 from public.bk__slots(B,tgt,S,null);
+  perform t.rec('SCALE: bookings on neighbouring days do not change the target day slots', n1 = n2 and n1 > 0);
+  insert into public.bk_appointments(business_id,service_id,service_name,price_text,duration_min,appt_date,start_time,customer_name,customer_email,customer_phone,status)
+    values (B,S,'Cut','$10',60,tgt,'10:00','Same day','n3@x.test','5551234567','approved');
+  perform t.rec('SCALE: a booking on the target day still blocks overlapping slots (09:30, 10:00, 10:30 gone)',
+    (select count(*) from public.bk__slots(B,tgt,S,null) as sl(x) where sl.x in ('09:30','10:00','10:30')) = 0 and (select count(*) from public.bk__slots(B,tgt,S,null)) = n1 - 3);
+  -- 30,000 historical/future bookings: a slot lookup must stay fast and correct
+  insert into public.bk_appointments(business_id,service_id,service_name,price_text,duration_min,appt_date,start_time,customer_name,customer_email,customer_phone,status)
+    select B,S,'Cut','$10',60,(now() at time zone 'America/New_York')::date - 400 + (g % 380), ('09:00'::time + ((g/380) % 8) * interval '1 hour'), 'Bulk','b'||g||'@x.test','5551234567','completed' from generate_series(1,30000) g;
+  analyze public.bk_appointments;
+  t0 := clock_timestamp(); perform count(*) from public.bk__slots(B,tgt,S,null); ms := extract(milliseconds from clock_timestamp()-t0);
+  perform t.rec('SCALE: slot lookup with 30,000 stored bookings stays fast (sanity bound 150 ms) (measured '||round(ms)||' ms)', ms < 150);
+  perform t.rec('SCALE: indexes for the owner list and customer lookup exist', (select count(*) from pg_indexes where indexname in ('bk_appt_biz_date_idx','bk_appt_email_idx')) = 2);
+  delete from public.bk_businesses where id = B;
+  perform t.rec('SCALE: deleting a business removes its bookings, hours and services', (select count(*) from public.bk_appointments where business_id=B) = 0 and (select count(*) from public.bk_services where business_id=B) = 0);
+end $$;
+
+-- ===== P11. Founder overview =====
+do $$ declare r jsonb; x jsonb;
+begin
+  perform t.as_user(t.c('p2oa'), true); r := public.bk_admin_overview(); reset role;
+  perform t.rec('OVERVIEW: Founder sees every business with counts', jsonb_array_length(r) = (select count(*) from public.bk_businesses) and jsonb_array_length(r) >= 2);
+  select e into x from jsonb_array_elements(r) e where e->>'slug' = 'p2-alpha';
+  perform t.rec('OVERVIEW: counts match the real data', (x->>'pending')::int = (select count(*) from public.bk_appointments a join public.bk_businesses b on b.id=a.business_id where b.slug='p2-alpha' and a.status='pending')
+     and (x->>'owners')::int = (select count(*) from public.bk_members m join public.bk_businesses b on b.id=m.business_id where b.slug='p2-alpha' and m.role='owner'));
+  perform t.rec('OVERVIEW: contains no customer or member personal data', r::text !~* '@x\.test|customer_|email"' );
+  perform t.as_user(t.c('p2oa')); perform t.rec('OVERVIEW: an owner is refused', t.err('select public.bk_admin_overview()') like '%FORBIDDEN%'); reset role;
+  perform t.rec('OVERVIEW: anon cannot call it', not has_function_privilege('anon','public.bk_admin_overview()','execute'));
+end $$;

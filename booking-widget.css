@@ -20,3 +20,10 @@ form[data-bk-business] button[disabled]{opacity:.55;cursor:not-allowed}
 form[data-bk-business] .status{margin-top:1rem;padding:.8rem 1rem;border-radius:6px;border:1px solid var(--bk-line)}
 form[data-bk-business] .status.ok{border-color:var(--bk-ok)}form[data-bk-business] .status.bad{border-color:var(--bk-bad)}
 form[data-bk-business] .ref{font-family:ui-monospace,monospace;font-weight:700;letter-spacing:.06em}
+
+/* Mobile: comfortable 44px touch targets, no iOS zoom on focus, full-width action */
+form[data-bk-business] input,form[data-bk-business] select,form[data-bk-business] textarea{min-height:44px;font-size:16px}
+form[data-bk-business] .slot span{min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;padding:.4rem 1rem}
+form[data-bk-business] button[type=submit]{min-height:48px}
+@media(max-width:560px){form[data-bk-business] button[type=submit]{width:100%}form[data-bk-business] #slots{gap:.5rem}form[data-bk-business] .slot{flex:1 1 calc(33% - .5rem);min-width:6.2rem}form[data-bk-business] .slot span{width:100%;justify-content:center;box-sizing:border-box}}
+@media(prefers-reduced-motion:reduce){form[data-bk-business] *{transition:none!important}}

@@ -3,7 +3,7 @@
    and load supabase-config.js, then this file. The widget talks ONLY to three public database functions, each scoped to
    the business slug. It never reads tables and holds no secrets (public project URL + public anon key only).
    A confirmation is shown ONLY when the server returns a reference code; otherwise the visitor is told nothing was submitted. */
-(function(){'use strict';
+(function(){'use strict';function safeUrl(u){return/^https:\/\/[^\s]{4,300}$/.test(String(u||''))?String(u):'#'}
 /* Drop-in mode: <div data-bk-widget="client-slug"></div> builds the whole form itself (no markup to copy). Existing <form data-bk-business> markup still works. */
 (function(){var h=document.querySelector('div[data-bk-widget]');if(!h||document.querySelector('form[data-bk-business]'))return;
  var slug=h.getAttribute('data-bk-widget');h.innerHTML='<form data-bk-business novalidate autocomplete="on" aria-label="Request an appointment">'
@@ -45,10 +45,10 @@ function consentUI(){var b=cat.business;cbox=f.elements.consent||null;
   l.className='bk-consent';l.style.cssText='display:flex;gap:.6rem;align-items:flex-start;font-weight:400;min-height:44px;padding:.35rem 0';
   cbox=document.createElement('input');cbox.type='checkbox';cbox.name='consent';cbox.id='bk-consent';cbox.style.cssText='width:auto;min-height:0;margin-top:.25rem;flex:none';cbox.setAttribute('aria-describedby','e-consent');
   sp.appendChild(document.createTextNode(demo?'I understand this is a demonstration website and I will use sample details, not my real ones.':'I agree that '+b.name+' may use my name, phone and email to handle this request.'));
-  if(!demo&&b.privacy_url){sp.appendChild(document.createTextNode(' '));var a=document.createElement('a');a.href=b.privacy_url;a.target='_blank';a.rel='noopener';a.textContent='Privacy notice';sp.appendChild(a)}
-  if(!demo&&b.terms_url){sp.appendChild(document.createTextNode(' \u00b7 '));var t=document.createElement('a');t.href=b.terms_url;t.target='_blank';t.rel='noopener';t.textContent='Terms';sp.appendChild(t)}
+  if(!demo&&b.privacy_url){sp.appendChild(document.createTextNode(' '));var a=document.createElement('a');a.href=safeUrl(b.privacy_url);a.target='_blank';a.rel='noopener';a.textContent='Privacy notice';sp.appendChild(a)}
+  if(!demo&&b.terms_url){sp.appendChild(document.createTextNode(' \u00b7 '));var t=document.createElement('a');t.href=safeUrl(b.terms_url);t.target='_blank';t.rel='noopener';t.textContent='Terms';sp.appendChild(t)}
   l.appendChild(cbox);l.appendChild(sp);er.className='err';er.id='e-consent';f.insertBefore(l,sub);f.insertBefore(er,sub)}
- var pl=f.querySelector('a[data-bk-privacy]');if(pl&&b.privacy_url)pl.href=b.privacy_url}
+ var pl=f.querySelector('a[data-bk-privacy]');if(pl&&b.privacy_url)pl.href=safeUrl(b.privacy_url)}
 function setRange(){dt.min=today();dt.max=addDays(dt.min,horizon())}
 /* load this business's public catalog; the page never trusts its own copy of services */
 function init(){
