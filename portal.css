@@ -1,0 +1,16 @@
+:root{--bg:#f5f7fb;--card:#fff;--tx:#142238;--mu:#617087;--bd:#e3eaf3;--pr:#2563eb;--ok:#16a34a;--bad:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1222;--card:#151d33;--tx:#e8edf8;--mu:#93a0bb;--bd:#26304a}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#0f1b3d;color:#fff}
+main{padding:20px;max-width:1150px;margin:0 auto}h2{margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-size:12px;text-transform:uppercase}
+button{background:var(--pr);color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit}.acts{display:flex;flex-wrap:wrap;gap:4px;min-width:150px}
+button.g{background:transparent;color:var(--pr);border:1px solid var(--bd);padding:4px 9px;margin-right:4px}header button.g{color:#fff;border-color:#fff6}button.g.on{background:var(--pr);color:#fff}button.d{color:var(--bad)}.mu{color:var(--mu)}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;margin-top:3px}label{display:block;margin-bottom:10px;color:var(--mu);font-size:12px}
+.tag{padding:1px 9px;border-radius:99px;font-size:12px;background:var(--bd)}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);width:min(480px,94vw);max-height:90vh}dialog::backdrop{background:#0008}
+.note{background:#fef3c7;color:#78350f;padding:10px 12px;border-radius:10px;margin-bottom:14px}.err{color:var(--bad)}
+.login{max-width:360px;margin:8vh auto}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 16px;border-radius:9px;display:none;z-index:9}
+@media(max-width:700px){main{padding:12px}.wrap table,.wrap tbody,.wrap tr,.wrap td{display:block;width:100%}.wrap tr.hd{display:none}.wrap tr{border:1px solid var(--bd);border-radius:10px;margin:0 0 10px;padding:6px 12px}.wrap td{border:0;padding:5px 0;white-space:normal}}

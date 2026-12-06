@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Booking widget example (fictional client)</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; connect-src https://*.supabase.co">
+<link rel="stylesheet" href="../../booking-widget.css"></head>
+<body>
+<main><h1 id="h-book">Book an appointment</h1>
+<!-- Per client: change data-bk-business to the client's slug. Remove data-bk-demo for a real client.
+     The service list fills itself from that business's own data; hours/prices are never hard-coded here. -->
+<form id="f" data-bk-business="bella-barbers" novalidate aria-labelledby="h-book" autocomplete="on">
+<label>Service<select name="service" required aria-describedby="e-service"><option value="">Choose a service</option></select><span class="err" id="e-service"></span></label>
+<label>Preferred date<input name="date" type="date" required aria-describedby="e-date"><span class="err" id="e-date"></span></label>
+<fieldset class="times" aria-describedby="e-time"><legend>Available times</legend><div id="slots" role="radiogroup" aria-label="Available times" aria-live="polite"><p class="fine" id="slots-msg">Choose a service and a date to see open times.</p></div><span class="err" id="e-time"></span></fieldset>
+<div class="row"><label>Full name<input name="name" autocomplete="name" required maxlength="100" aria-describedby="e-name"><span class="err" id="e-name"></span></label>
+<label>Phone<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30" aria-describedby="e-phone"><span class="err" id="e-phone"></span></label></div>
+<label>Email<input name="email" type="email" autocomplete="email" required maxlength="200" aria-describedby="e-email"><span class="err" id="e-email"></span></label>
+<label>Notes (optional)<textarea name="notes" maxlength="500"></textarea></label>
+<div class="hp" aria-hidden="true"><label>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<button type="submit" id="submit">Request appointment</button>
+<div class="status" id="result" role="status" aria-live="polite" hidden></div></form></main>
+<script src="../../supabase-config.js"></script>
+<script src="../../booking-widget.js"></script></body></html>
