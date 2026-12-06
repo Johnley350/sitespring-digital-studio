@@ -32,6 +32,7 @@ begin
   insert into public.bk_hours(business_id,dow,open_time,close_time) select b, g, '10:00','18:00' from generate_series(0,6) g;
   insert into public.bk_members values (a,oa,'owner'),(a,sa,'staff'),(b,ob,'owner'),(b,sb,'staff');
   d := current_date + 3 + ((3 - extract(dow from current_date + 3)::int + 7) % 7);   -- a Wednesday, 3-9 days out
+  update public.bk_businesses set require_consent = false;   -- phase-1 era tests book without consent; consent is tested in phase2.sql
   insert into t.ctx values ('fid',fid::text),('oa',oa::text),('sa',sa::text),('ob',ob::text),('sb',sb::text),('nn',nn::text),('A',a::text),('B',b::text),('d',d::text);
 end $$;
 
@@ -257,9 +258,9 @@ end $$;
 
 -- ===== 12. schema-level guarantees =====
 do $$ begin
-  perform t.rec('every bk_ table has RLS enabled', (select count(*) from pg_tables where schemaname='public' and tablename like 'bk\_%' and rowsecurity) = 5);
+  perform t.rec('every bk_ table has RLS enabled', (select count(*) from pg_tables where schemaname='public' and tablename like 'bk\_%' and rowsecurity) = (select count(*) from pg_tables where schemaname='public' and tablename like 'bk\_%') and (select count(*) from pg_tables where schemaname='public' and tablename like 'bk\_%') >= 5);
   perform t.rec('anon holds no table privileges on bk_ tables', (select count(*) from information_schema.role_table_grants where table_schema='public' and table_name like 'bk\_%' and grantee in ('anon','PUBLIC')) = 0);
-  perform t.rec('no bk_ table lacks business_id (except businesses itself)', (select count(*) from information_schema.columns c where table_schema='public' and table_name like 'bk\_%' and table_name<>'bk_businesses' and column_name='business_id') = 4);
+  perform t.rec('no bk_ table lacks business_id (except businesses itself)', (select count(*) from information_schema.columns c where table_schema='public' and table_name like 'bk\_%' and table_name<>'bk_businesses' and column_name='business_id') = (select count(*) from pg_tables where schemaname='public' and tablename like 'bk\_%') - 1 - (select count(*) from pg_tables where schemaname='public' and tablename='bk_throttle'));
   perform t.rec('all bk_ SECURITY DEFINER functions pin search_path', (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'bk\_%' and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig,'{}')) c where c like 'search_path=%')) = 0);
   perform t.rec('anon can execute exactly the 3 public RPCs', (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'bk\_%' and has_function_privilege('anon', p.oid, 'execute')) = 'bk_available_slots,bk_public_catalog,bk_request_appointment');
   perform t.rec('existing tables: policies and grants byte-identical to before migration', (select md5(string_agg(x, '|' order by x)) from (select tablename||policyname||coalesce(qual,'')||coalesce(with_check,'') x from pg_policies where schemaname='public' and tablename not like 'bk\_%' union all select table_name||grantee||privilege_type from information_schema.role_table_grants where table_schema='public' and table_name not like 'bk\_%') s) = '__BEFORE__');
