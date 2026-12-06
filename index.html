@@ -112,8 +112,8 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:#758197;font-size:.
 <p id="formStatus" class="formnote" role="status" aria-live="polite"></p>
 </form></div></section>
 </main>
-<footer><div class="container"><div class="foot"><div><strong>SiteSpring Digital Studio</strong><br>© <span id="year"></span> SiteSpring Digital Studio. All rights reserved.</div><div class="footlinks"><a href="#services">Services</a><a href="#pricing">Quotes</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="privacy.html">Privacy</a></div></div>
-<div class="legal">Sending an inquiry is not an order. Every project starts with a written quote that sets out scope, price, timeline and payment terms. This website does not take payments or create customer accounts. Contact: <a href="mailto:llan72403@gmail.com" style="text-decoration:underline">llan72403@gmail.com</a>. Inquiry details are handled as described in our <a href="privacy.html" style="text-decoration:underline">privacy notice</a>.</div></div></footer>
+<footer><div class="container"><div class="foot"><div><strong>SiteSpring Digital Studio</strong><br>© <span id="year"></span> SiteSpring Digital Studio. All rights reserved.</div><div class="footlinks"><a href="#services">Services</a><a href="#pricing">Quotes</a><a href="#faq">FAQ</a><a href="#contact">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></div>
+<div class="legal">Sending an inquiry is not an order. Every project starts with a written quote that sets out scope, price, timeline and payment terms. This website does not take payments or create customer accounts. Contact: <a href="mailto:llan72403@gmail.com" style="text-decoration:underline">llan72403@gmail.com</a>. Inquiry details are handled as described in our <a href="privacy.html" style="text-decoration:underline">privacy notice</a>, and projects are subject to our <a href="terms.html" style="text-decoration:underline">terms</a>.</div></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="supabase-config.js"></script>
 <script>
@@ -194,9 +194,9 @@ const {data,error}=await client.from("services").select("name,category,descripti
 if(error||!Array.isArray(data)||!data.length)return;
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const icons={Website:"▣",Brand:"✳",Marketing:"▤"};
-const price=v=>v==null||v===""?"Custom quote":"Starting at $"+Number(v).toLocaleString("en-US",{minimumFractionDigits:Number(v)%1?2:0,maximumFractionDigits:2});
+const price=(v,n)=>v==null||v===""?"Custom quote":"Starting at $"+Number(v).toLocaleString("en-US",{minimumFractionDigits:Number(v)%1?2:0,maximumFractionDigits:2})+(/^billed monthly/i.test(String(n||"").trim())?"/month":"");
 const grid=document.getElementById("serviceGrid"),select=document.getElementById("service");
-if(grid)grid.innerHTML=data.map(s=>'<article class="card"><div class="ico">'+(icons[s.category]||"◇")+'</div><h3>'+esc(String(s.name).trim())+'</h3><p>'+esc(String(s.description||"").trim())+'</p><p class="price"><strong>'+esc(price(s.price_from))+'</strong></p><p class="pricenote">'+esc(String(s.price_note||"Final price confirmed in a written quote.").trim())+'</p></article>').join("");
+if(grid)grid.innerHTML=data.map(s=>'<article class="card"><div class="ico">'+(icons[s.category]||"◇")+'</div><h3>'+esc(String(s.name).trim())+'</h3><p>'+esc(String(s.description||"").trim())+'</p><p class="price"><strong>'+esc(price(s.price_from,s.price_note))+'</strong></p><p class="pricenote">'+esc(String(s.price_note||"Final price confirmed in a written quote.").trim())+'</p></article>').join("");
 if(select)select.innerHTML='<option value="">Choose a service</option>'+data.map(s=>'<option>'+esc(String(s.name).trim())+'</option>').join("")+'<option>Other / Not Sure Yet</option>';
 }catch(e){console.warn("Using built-in service list:",e)}
 })();

@@ -26,3 +26,14 @@ Recorded in Supabase's migration history, in this order:
 - Service "Portfolio Websites" (sort order 16) was added as a quote-only service (no starting price). Set a price in Admin, Services & Pricing, when decided.
 - The invoice number counter was reset to 1 after rollback-only tests had advanced it (there were no invoices at the time), so the first real invoice is INV-0001.
 - Payments are manual records. No payment provider is connected, and nothing on the website charges cards.
+- 5 Dec 2026: Social Media Management is shown as "Starting at $199/month". Its `price_note` now begins with "Billed monthly." (the public page adds "/month" when a note starts with that phrase). Portfolio Websites has no price, so it shows "Custom quote". No other service was changed.
+
+## Backup and restore (what it covers)
+- **Download backup** exports: inquiries, clients, projects, tasks, invoices, expenses, services, payments and settings, with every column.
+- **Not included:** the `deliverables` table, admin login accounts (Supabase Auth), and anything outside the database (for example your email).
+- **Restore** only adds missing records, matched by `id`; it never changes or replaces an existing record. It restores clients, projects, tasks, inquiries, expenses and services only. It does not restore invoices, payments or settings. Invoices and payments can only be created through the normal workflow, which protects against invoices and payments disagreeing.
+- A backup file contains customer information. Store it privately.
+- Tested on a simulated backend only (restore adds missing records, skips existing ones, rejects invalid files). Not run against the live database.
+
+## Legal pages
+`privacy.html` and `terms.html` are drafts written to match how the site works. They are not legal advice. Items marked OWNER REVIEW on the pages need the owner's decision (legal business name, payment schedule, refund policy, ownership of work, liability wording, governing law, data retention, backup storage).
