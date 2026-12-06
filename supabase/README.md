@@ -45,3 +45,6 @@ Recorded in Supabase's migration history, in this order:
 
 ## PayPal online payments
 See `docs/PAYPAL.md`. Migration `migrations/20261206_paypal_online_payments.sql` and function `functions/paypal-payments` are NOT applied/deployed yet.
+
+## CRM prospects and quotes
+Migration `migrations/20261207_crm_prospects_quotes.sql` is NOT applied. Until it is, the admin hides Prospects and Quotes automatically. It was validated in a rolled-back transaction (constraints, RLS, anon/non-admin denial).
