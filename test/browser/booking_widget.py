@@ -52,6 +52,7 @@ with sync_playwright() as p:
         pg.select_option('[name=service]',svc); pg.fill('[name=date]',d); pg.wait_for_selector('#slots input[type=radio], #slots-msg',timeout=5000); pg.wait_for_timeout(150)
     def fill(pg):
         pg.fill('[name=name]','ZZ_TEST Jane'); pg.fill('[name=phone]','(407) 555-0142'); pg.fill('[name=email]','zz@example.invalid'); pg.fill('[name=notes]','ZZ_TEST')
+        if pg.locator('[name=consent]').count(): pg.check('[name=consent]')
     # service parity
     pg=page()
     labels=pg.eval_on_selector_all('[name=service] option[value]:not([value=""])','els=>els.map(e=>[e.value,e.textContent])')
@@ -72,9 +73,13 @@ with sync_playwright() as p:
     ok('empty submit: field errors + time error, NO request sent',pg.inner_text('#e-name')!='' and pg.inner_text('#e-phone')!='' and pg.inner_text('#e-email')!='' and pg.inner_text('#e-time')!='' and len(pg.m.calls)==n0 and pg.is_hidden('#result'))
     ok('empty submit: no confirmation shown',pg.is_hidden('#result'))
     # success
+    pick(pg); pg.fill('[name=name]','ZZ_TEST Jane'); pg.fill('[name=phone]','(407) 555-0142'); pg.fill('[name=email]','zz@example.invalid'); pg.check('#slots .slot >> nth=1 >> input')
+    ok('consent box is added automatically because the business requires it, unticked',pg.locator('#bk-consent').count()==1 and not pg.is_checked('#bk-consent'))
+    n0=len([x for x in pg.m.calls if x[0]=='bk_request_appointment']); pg.click('#submit'); pg.wait_for_timeout(300)
+    ok('submit without consent is blocked in the browser (message shown, no request sent)',pg.inner_text('#e-consent')!='' and len([x for x in pg.m.calls if x[0]=='bk_request_appointment'])==n0 and pg.is_hidden('#result'))
     fill(pg); pg.check('#slots .slot >> nth=1 >> input'); pg.click('#submit'); pg.wait_for_selector('#result:not([hidden])')
     r=[x for x in pg.m.calls if x[0]=='bk_request_appointment'][0][1]
-    ok('request payload exact (service, date, chosen time, contact, notes)',r=={'p_business':'lumen-lace','p_service':"Women's cut & style",'p_date':TUE,'p_time':'10:30:00','p_name':'ZZ_TEST Jane','p_email':'zz@example.invalid','p_phone':'(407) 555-0142','p_notes':'ZZ_TEST'},r)
+    ok('request payload exact (service, date, chosen time, contact, notes)',r=={'p_business':'lumen-lace','p_service':"Women's cut & style",'p_date':TUE,'p_time':'10:30:00','p_name':'ZZ_TEST Jane','p_email':'zz@example.invalid','p_phone':'(407) 555-0142','p_notes':'ZZ_TEST','p_consent':True},r)
     t=pg.inner_text('#result')
     ok('confirmation uses SERVER data: ref code, service, time, pending, not confirmed yet','AB12CD34' in t and 'NOT confirmed' in t and '10:30 AM' in t and 'pending' in t.lower() and "Women's cut" in t,t)
     ok('confirmation honestly says no email/text sent and demo',('no email or text' in t) and 'demo' in t.lower())
@@ -115,7 +120,7 @@ with sync_playwright() as p:
     # mobile
     pg=page('ok',390); pick(pg); fill(pg)
     ok('390px: no horizontal overflow with times shown',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
-    small=pg.evaluate("()=>[...document.querySelectorAll('#f .slot span,#f button,#f select,#f input:not([type=radio]):not([name=website])')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>e.tagName)")
+    small=pg.evaluate("()=>[...document.querySelectorAll('#f .slot span,#f button,#f select,#f input:not([type=radio]):not([type=checkbox]):not([name=website]),#f .bk-consent')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<44).map(e=>e.tagName)")
     ok('390px: time buttons and controls >=44px tall',not small,small)
     pg.screenshot(path='booking_mobile.png',full_page=False)
     pg=page(); pick(pg); pg.locator('#book').scroll_into_view_if_needed(); pg.screenshot(path='booking_desktop.png',full_page=False)

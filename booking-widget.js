@@ -4,11 +4,25 @@
    the business slug. It never reads tables and holds no secrets (public project URL + public anon key only).
    A confirmation is shown ONLY when the server returns a reference code; otherwise the visitor is told nothing was submitted. */
 (function(){'use strict';
+/* Drop-in mode: <div data-bk-widget="client-slug"></div> builds the whole form itself (no markup to copy). Existing <form data-bk-business> markup still works. */
+(function(){var h=document.querySelector('div[data-bk-widget]');if(!h||document.querySelector('form[data-bk-business]'))return;
+ var slug=h.getAttribute('data-bk-widget');h.innerHTML='<form data-bk-business novalidate autocomplete="on" aria-label="Request an appointment">'
+ +'<label>Service<select name="service" required aria-describedby="e-service"><option value="">Choose a service</option></select><span class="err" id="e-service"></span></label>'
+ +'<label>Preferred date<input name="date" type="date" required aria-describedby="e-date"><span class="err" id="e-date"></span></label>'
+ +'<fieldset class="times" aria-describedby="e-time"><legend>Available times</legend><div id="slots" role="radiogroup" aria-label="Available times" aria-live="polite"><p class="fine" id="slots-msg">Choose a service and a date to see open times.</p></div><span class="err" id="e-time"></span></fieldset>'
+ +'<div class="row"><label>Full name<input name="name" autocomplete="name" required maxlength="100" aria-describedby="e-name"><span class="err" id="e-name"></span></label>'
+ +'<label>Phone<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30" aria-describedby="e-phone"><span class="err" id="e-phone"></span></label></div>'
+ +'<label>Email<input name="email" type="email" autocomplete="email" required maxlength="200" aria-describedby="e-email"><span class="err" id="e-email"></span></label>'
+ +'<label>Notes (optional)<textarea name="notes" maxlength="500"></textarea></label>'
+ +'<div class="hp" aria-hidden="true"><label>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label></div>'
+ +'<button type="submit" id="submit">Request appointment</button><div class="status" id="result" role="status" aria-live="polite" hidden></div></form>';
+ h.firstChild.setAttribute('data-bk-business',slug);if(h.hasAttribute('data-bk-demo'))h.firstChild.setAttribute('data-bk-demo','')})();
 var f=document.querySelector('form[data-bk-business]');if(!f)return;
 var biz=f.getAttribute('data-bk-business'),demo=f.hasAttribute('data-bk-demo'),cfg=window.SITESPRING_SUPABASE_CONFIG||{};
 var $=function(s){return f.querySelector(s)},res=$('#result'),slots=$('#slots'),sub=$('#submit'),svc=f.elements.service,dt=f.elements.date,tok=0,slotOK=false,cat=null,tz=null;
 var MSG={INVALID_NAME:'Please enter your full name.',INVALID_EMAIL:'Please enter a valid email address.',INVALID_PHONE:'Please enter a valid phone number.',INVALID_SERVICE:'Please choose a service.',INVALID_NOTES:'Notes are too long (500 characters maximum).',INVALID_SLOT:'Please choose an available time.',
- SLOT_UNAVAILABLE:'Sorry, that time is no longer available. Please choose another time.',TOO_MANY_REQUESTS:'You already have several pending requests. Please wait for a reply.',BOOKING_BUSY:'Booking requests are temporarily paused. Please try again later or call us.'};
+ SLOT_UNAVAILABLE:'Sorry, that time is no longer available. Please choose another time.',TOO_MANY_REQUESTS:'You already have several pending requests. Please wait for a reply.',BOOKING_BUSY:'Booking requests are temporarily paused. Please try again later or call us.',
+ CONSENT_REQUIRED:'Please tick the box to agree to the privacy notice.',RATE_LIMITED:'Too many requests from your connection. Please wait a while and try again, or call us.',DUPLICATE_REQUEST:'You already requested this exact time. Please wait for a reply.'};
 function rpc(fn,args){
  if(!cfg.url||!cfg.anonKey)return Promise.reject({code:'NOT_CONFIGURED'});
  return fetch(cfg.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:cfg.anonKey,Authorization:'Bearer '+cfg.anonKey,'Content-Type':'application/json'},body:JSON.stringify(args)})
@@ -23,13 +37,25 @@ function horizon(){return(cat&&cat.business&&cat.business.horizon_days)||60}
 function note(txt){slots.replaceChildren();var p=document.createElement('p');p.className='fine';p.id='slots-msg';p.textContent=txt;slots.appendChild(p)}
 function setErr(n,m){var e=$('#e-'+n);if(e)e.textContent=m}
 function unavailable(){note('Online booking is not available right now. Nothing can be submitted. Please call us instead.');slotOK=false;sub.disabled=true}
+var cbox=null;
+function consentRequired(){return!(cat&&cat.business&&cat.business.require_consent===false)}
+/* Consent checkbox: uses markup already on the page (name="consent"), or adds one when the business requires it. The privacy link comes from the business's own settings. */
+function consentUI(){var b=cat.business;cbox=f.elements.consent||null;
+ if(!cbox&&b.require_consent!==false){var l=document.createElement('label'),sp=document.createElement('span'),er=document.createElement('span');
+  l.className='bk-consent';l.style.cssText='display:flex;gap:.6rem;align-items:flex-start;font-weight:400;min-height:44px;padding:.35rem 0';
+  cbox=document.createElement('input');cbox.type='checkbox';cbox.name='consent';cbox.id='bk-consent';cbox.style.cssText='width:auto;min-height:0;margin-top:.25rem;flex:none';cbox.setAttribute('aria-describedby','e-consent');
+  sp.appendChild(document.createTextNode('I agree that '+b.name+' may use my name, phone and email to handle this request.'));
+  if(b.privacy_url){sp.appendChild(document.createTextNode(' '));var a=document.createElement('a');a.href=b.privacy_url;a.target='_blank';a.rel='noopener';a.textContent='Privacy notice';sp.appendChild(a)}
+  if(b.terms_url){sp.appendChild(document.createTextNode(' \u00b7 '));var t=document.createElement('a');t.href=b.terms_url;t.target='_blank';t.rel='noopener';t.textContent='Terms';sp.appendChild(t)}
+  l.appendChild(cbox);l.appendChild(sp);er.className='err';er.id='e-consent';f.insertBefore(l,sub);f.insertBefore(er,sub)}
+ var pl=f.querySelector('a[data-bk-privacy]');if(pl&&b.privacy_url)pl.href=b.privacy_url}
 function setRange(){dt.min=today();dt.max=addDays(dt.min,horizon())}
 /* load this business's public catalog; the page never trusts its own copy of services */
 function init(){
  setRange();
  rpc('bk_public_catalog',{p_business:biz}).then(function(c){
   if(!c||!c.business||!c.business.enabled)return unavailable();
-  cat=c;tz=c.business.timezone;setRange();
+  cat=c;tz=c.business.timezone;setRange();consentUI();
   if(svc.options.length<=1&&c.services.length){var og={};c.services.forEach(function(s){var g=og[s.category];if(!g){g=og[s.category]=document.createElement('optgroup');g.label=s.category;svc.appendChild(g)}
     var o=document.createElement('option');o.value=s.name;o.textContent=s.name+' ('+s.price+')';g.appendChild(o)})}
  }).catch(unavailable)}
@@ -57,10 +83,11 @@ function line(parent,txt,strong){var p=document.createElement('p');if(strong){va
 f.addEventListener('submit',function(e){e.preventDefault();if(sub.disabled)return;res.hidden=true;
  if(f.elements.website&&f.elements.website.value){show('bad',function(r){line(r,'Sorry, we could not submit your request. Nothing was submitted.')});return}
  var bad=Object.keys(rules).filter(function(n){return!check(n)}),pick=f.querySelector('input[name=time]:checked');
+ if(cbox&&consentRequired()&&!cbox.checked){setErr('consent','Please tick the box to agree.');bad.push('consent')}else setErr('consent','');
  if(!pick){setErr('time',slotOK?'Please choose an available time.':'Please choose a service and date, then an available time.');if(!bad.length)(f.querySelector('input[name=time]')||svc).focus()}else setErr('time','');
  if(bad.length||!pick){if(bad.length)f.elements[bad[0]].focus();return}
  sub.disabled=true;var label=sub.textContent;sub.textContent='Submitting...';
- var args={p_business:biz,p_service:svc.value,p_date:dt.value,p_time:pick.value,p_name:f.elements.name.value.trim(),p_email:f.elements.email.value.trim(),p_phone:f.elements.phone.value.trim(),p_notes:f.elements.notes.value.trim()||null};
+ var args={p_business:biz,p_service:svc.value,p_date:dt.value,p_time:pick.value,p_name:f.elements.name.value.trim(),p_email:f.elements.email.value.trim(),p_phone:f.elements.phone.value.trim(),p_notes:f.elements.notes.value.trim()||null,p_consent:!!(cbox&&cbox.checked)};
  rpc('bk_request_appointment',args).then(function(r){
   if(!r||!r.ref_code)throw{code:'BAD_RESPONSE'};
   show('ok',function(x){line(x,'Request received: your appointment is NOT confirmed yet.',true);line(x,r.service+' on '+fdate(r.date)+' at '+fmt(r.time)+' ('+r.duration_min+' min, '+r.price+').');
