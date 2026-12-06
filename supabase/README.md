@@ -42,3 +42,6 @@ Recorded in Supabase's migration history, in this order:
 
 ## Legal pages
 `privacy.html` and `terms.html` are drafts written to match how the site works. They are not legal advice. The pages state plain default terms (50% deposit and 14-day invoices, deposit not refundable once work starts, ownership passes on full payment, 12-month retention of unconverted inquiries, backups deleted after 12 months). Items marked OWNER APPROVAL need the owner's personal decision: legal business name and location, liability wording (lawyer review), governing law, retention periods, and the backup practice.
+
+## PayPal online payments
+See `docs/PAYPAL.md`. Migration `migrations/20261206_paypal_online_payments.sql` and function `functions/paypal-payments` are NOT applied/deployed yet.

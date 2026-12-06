@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Pay invoice - SiteSpring Digital Studio</title>
+<style>
+:root{--bg:#0f172a;--fg:#e2e8f0;--card:#1e293b;--mu:#94a3b8;--ac:#38bdf8;--ok:#22c55e;--er:#f87171}
+@media(prefers-color-scheme:light){:root{--bg:#f1f5f9;--fg:#0f172a;--card:#fff;--mu:#475569;--ac:#0369a1;--ok:#15803d;--er:#b91c1c}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg);display:grid;place-items:center;min-height:100vh;padding:16px}
+.c{background:var(--card);border-radius:14px;padding:24px;max-width:440px;width:100%;box-shadow:0 4px 24px #0003}
+h1{font-size:1.2rem;margin:0 0 4px}.m{color:var(--mu);font-size:.9rem}.amt{font-size:2rem;font-weight:700;margin:12px 0}
+button{width:100%;min-height:48px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.ok{color:var(--ok)}.er{color:var(--er)}
+</style></head><body><main class="c" id="app" aria-live="polite"><h1>SiteSpring Digital Studio</h1><p class="m">Loading invoice...</p></main>
+<script src="pay-config.js"></script>
+<script>
+(function(){
+var app=document.getElementById('app'),q=new URLSearchParams(location.search),t=q.get('t')||'',api=((window.SITESPRING_PAYMENTS_CONFIG||{}).apiBase||'').replace(/\/$/,'');
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function show(h){app.innerHTML='<h1>SiteSpring Digital Studio</h1>'+h}
+function money(n){return '$'+Number(n).toFixed(2)+' USD'}
+function call(path,opt){return fetch(api+'/'+path,opt).then(function(r){return r.json().then(function(b){return{ok:r.ok,status:r.status,body:b}})})}
+function post(path,b){return call(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}
+if(!/^[0-9a-f]{64}$/.test(t))return show('<p class="er">This payment link is not valid. Please ask SiteSpring for a new link.</p>');
+if(!api)return show('<p class="m">Online payment is not available yet. Please pay using the instructions on your invoice, or contact SiteSpring.</p>');
+function load(){return call('status?t='+encodeURIComponent(t))}
+function view(inv,note){
+ if(inv.status==='paid')return show('<p class="amt ok">Payment received</p><p class="m">Invoice '+esc(inv.invoice_number)+' is paid. Thank you!</p>');
+ if(!['sent','overdue'].includes(inv.status))return show('<p class="m">Invoice '+esc(inv.invoice_number)+' is not open for payment yet.</p>');
+ show((note||'')+'<p class="m">Invoice '+esc(inv.invoice_number)+(inv.kind==='deposit'?' (50% deposit)':inv.kind==='balance'?' (remaining balance)':'')+'</p><p class="amt">'+money(inv.amount)+'</p><button id="pay">Pay with PayPal</button><p class="m">You will be taken to PayPal to complete payment. Your invoice is marked paid only after PayPal confirms it to us.</p>');
+ document.getElementById('pay').onclick=function(){var b=this;b.disabled=true;b.textContent='Opening PayPal...';
+  post('create-order',{token:t}).then(function(r){if(r.ok&&/^https:\/\/(www\.)?(sandbox\.)?paypal\.com\//.test(r.body.approveUrl||''))location.href=r.body.approveUrl;else{b.disabled=false;b.textContent='Pay with PayPal';show2(r.body&&r.body.error)}}).catch(function(){b.disabled=false;b.textContent='Pay with PayPal';show2()})}
+}
+function show2(code){var m={ALREADY_PAID:'This invoice is already paid.',NOT_PAYABLE:'This invoice cannot be paid online right now.',NOT_CONFIGURED:'Online payment is not available yet.',LIVE_NOT_APPROVED:'Online payment is not available yet.'}[code]||'Something went wrong. Nothing was charged. Please try again or contact SiteSpring.';var p=document.createElement('p');p.className='er';p.textContent=m;app.appendChild(p)}
+function poll(n){load().then(function(r){if(r.ok&&r.body.status==='paid')return view(r.body);
+ if(n>0){show('<p class="m">Payment submitted. Waiting for PayPal to confirm...</p>');return setTimeout(function(){poll(n-1)},3000)}
+ show('<p class="m">We have not received PayPal\'s confirmation yet. If you completed payment, no need to pay again: it will show as paid once PayPal confirms, or contact SiteSpring with your invoice number.</p>')}).catch(function(){show2()})}
+if(q.get('return')){var order=q.get('token')||'';history.replaceState(null,'',location.pathname+'?t='+t);
+ // The browser return is NOT proof of payment. This only asks the server to capture; status comes from the database.
+ post('capture',{token:t,orderId:order}).then(function(){poll(20)}).catch(function(){poll(20)})}
+else load().then(function(r){if(!r.ok)return show('<p class="er">This payment link is not valid. Please ask SiteSpring for a new link.</p>');view(r.body,q.get('cancel')?'<p class="m">Payment was cancelled. Nothing was charged.</p>':'')}).catch(function(){show2()});
+})();
+</script></body></html>
