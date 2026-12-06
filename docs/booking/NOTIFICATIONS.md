@@ -22,7 +22,7 @@ The sender stops at `BK_EMAIL_DAILY_CAP` (default 90 a day) so a flood cannot ex
 1. Create the provider account and verify a sender address/domain.
 2. Supabase > Edge Functions > Secrets: `BK_EMAIL_PROVIDER` (`resend` or `brevo`), `BK_EMAIL_API_KEY`, `BK_EMAIL_FROM`, `BK_CRON_SECRET` (long random text). Optional `BK_EMAIL_DAILY_CAP`, `BK_EMAIL_FROM_NAME`, `BK_EMAIL_DRY_RUN=true`.
 3. Deploy `bk-send-notifications`.
-4. Schedule it every 5 minutes, sending the header `x-cron-secret: <BK_CRON_SECRET>` (Supabase scheduled functions via pg_cron + pg_net, or any free external scheduler). Run once with `BK_EMAIL_DRY_RUN=true` first: it locks and counts rows but sends nothing.
+4. Schedule it every 5 minutes, sending a **POST** request with the header `x-cron-secret: <BK_CRON_SECRET>` (the secret must be at least 24 random characters, or the function refuses every call) (Supabase scheduled functions via pg_cron + pg_net, or any free external scheduler). Run once with `BK_EMAIL_DRY_RUN=true` first: it locks and counts rows but sends nothing.
 5. Switch notifications on for ONE business and send yourself a test request.
 6. Housekeeping: `select public.bk_housekeeping();` (SQL editor) deletes sent mail older than 30 days and old throttle counters. Schedule it weekly.
 

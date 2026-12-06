@@ -9,12 +9,13 @@ Status of this branch (`salon-booking`): **code, migrations, tests and docs are 
 | Capability | Where | How it was verified |
 |---|---|---|
 | Customer flow: pick service, date, open time, enter contact details, consent, submit | `booking-widget.js` | Real browser against the real SQL functions on a scratch PostgreSQL (`test/e2e`, 25 checks) plus 42 browser checks |
+| Ready-made booking page per business: `book.html?b=<web name>` (no client website needed; share a link or QR code) | `book.html`, `book.js` | 16 browser checks incl. 390px phone layout, 44px touch targets, unsafe-link and bad-slug cases |
 | Per-business services, prices, hours, capacity, lead time, horizon | tables `bk_services`, `bk_hours`, `bk_businesses` | SQL suite |
 | No double booking (capacity per business, locked) | `bk_request_appointment`, `bk__slots` | SQL suite and a parallel-request test |
-| Business isolation (owner/staff see only their own business; Founder sees all) | row level security + checked functions | 255 SQL checks, mutation-tested |
+| Business isolation (owner/staff see only their own business; Founder sees all) | row level security + checked functions | 265 SQL checks, mutation-tested |
 | Owner/staff portal: sign in, approve/reject/reschedule/complete/cancel | `portal.html`, `booking-admin.js` | Browser tests (stubbed login library) |
 | Owner self-service: services and prices, hours, team invitations, settings, activity, privacy tools, embed code | `booking-manage.js` | Browser tests (stubbed login library) + SQL rules |
-| Founder: all businesses, one-call onboarding, pause a business, add owners | `admin.html` > Businesses | Browser tests + SQL rules |
+| Founder: overview of all businesses (waiting requests, upcoming, setup gaps), one-call onboarding, pause a business, add owners | `admin.html` > Businesses | Browser tests + SQL rules |
 | Audit log (who changed what, never customer details) | `bk_audit_log` | SQL suite |
 | Spam protection: honeypot, per-visitor and per-business hourly limits, per-email and total pending caps, duplicate-request block, consent | `bk_request_appointment`, `bk_throttle` | SQL suite + end-to-end |
 | Email notifications | `bk_outbox` queue + `supabase/functions/bk-send-notifications` | Queue contents tested with real SQL; sender logic tested with a fake provider. **No real email has ever been sent.** See `NOTIFICATIONS.md` |
@@ -28,6 +29,10 @@ Status of this branch (`salon-booking`): **code, migrations, tests and docs are 
 - No online payment or deposit for bookings, no calendar sync, no customer cancellation link, no SMS.
 - Privacy notice, terms and retention periods are the CLIENT's decisions (templates are provided, marked OWNER DECISION).
 - The portal's password reset is "contact SiteSpring". Only the Founder creates accounts.
+
+## Two ways to give a client booking
+1. **Booking page** (fastest): send the client `https://YOUR-SITE/book.html?b=their-web-name`. It shows their name, services and prices and nothing from other clients. The owner sees this link in Manage business > Website embed.
+2. **Embed** on the client's own site (below).
 
 ## Embedding on a client website
 Preferred (no markup to copy): 

@@ -8,7 +8,7 @@
 | Owner | Staff powers plus services, prices, hours, settings, invite/remove staff, audit log, email queue, privacy tools, for THEIR business only. |
 | Founder (admin role) | Everything, all businesses; the only one who can add/remove owners, pause a business, create businesses, list member emails. |
 
-Owners and staff are NOT admins, so the existing CRM, invoices, payments and PayPal tables stay closed to them (tested: 255 SQL checks incl. a fingerprint of the existing tables' policies before/after).
+Owners and staff are NOT admins, so the existing CRM, invoices, payments and PayPal tables stay closed to them (tested: 265 SQL checks incl. a fingerprint of the existing tables' policies before/after).
 
 ## Controls and how they were verified
 - **Tenant isolation**: every row has `business_id`; row level security and server-side checks. Cross-business read, create, modify, cancel and reschedule attempts are refused (SQL suite; mutation-tested so the tests fail when a rule is removed).
@@ -30,3 +30,16 @@ Owners and staff are NOT admins, so the existing CRM, invoices, payments and Pay
 
 ## Reporting a problem with a client's data
 Pause the business (Founder > Businesses > Settings > Status: Paused) to stop the form immediately; the Activity tab shows what changed and when.
+
+## Security review log (phase 3, December 2026)
+Reviewed: every `bk_` function (all pin `search_path`, none executable by PUBLIC, only three by anon), every table (RLS on, anon has no table access, no direct write to audit/outbox/throttle), every policy, all front-end places that insert text into the page, the page security policies, and the email sender.
+Findings and what was done:
+| # | Finding | Action |
+|---|---|---|
+| 1 | The widget trusted the privacy and terms links from the database. The database only accepts https links, but the page did not re-check. | The widget now refuses anything that is not https (tested with a `javascript:` link and a mutation check). |
+| 2 | The slot query compared computed timestamps, so it could not use an index range. | Added date bounds and two indexes. Measured: 2 ms per lookup with 60,000 bookings across 300 businesses either way, so this is protection for larger sizes, not a visible speed-up today. |
+| 3 | Email sender compared the shared secret with `!==` and accepted any HTTP method. | Constant-time comparison, POST only, refuses secrets shorter than 24 characters. Not deployed. |
+| 4 | Availability lookups (`bk_available_slots`, `bk_public_catalog`) are not rate limited. They only read data, but a flood costs database time. | **Not fixed.** Cloudflare or a Supabase plan with request limits is the right layer. See readiness report. |
+| 5 | Owners can set their own notification address, so a malicious or careless owner could point emails at a third party. | Accepted: bounded by the daily cap and per-business limits, only about that owner's own customers' requests, no customer details beyond the subject. |
+| 6 | The audit log is never trimmed. | Intentional for evidence. Size is small (one row per change). Owner decision on retention. |
+No finding allowed one business to read or change another's data. Tests that failed when each protection was removed (mutation checks) are listed in `test/README.md`.

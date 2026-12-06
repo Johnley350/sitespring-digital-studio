@@ -6,3 +6,9 @@ Run everything: `PGHOST=<dir> PGPORT=5544 PGUSER=postgres test/run_all.sh` (need
 - `sql/rollback_test.sh`: proves both rollback scripts remove only booking objects and keep CRM/payment data.
 - `browser/*.py`: Playwright UI tests with an in-memory stand-in for the login library (`stub.js`). They test the screens, not the database.
 - `e2e/run.sh`: the REAL widget in a browser against the REAL public SQL functions on a scratch PostgreSQL (through `e2e/rpc_proxy.py`, a small stand-in for Supabase's REST gateway). Not tested here: the real Supabase gateway, Auth and email providers.
+- `browser/book_page.py`: the standalone per-business booking page at phone and desktop width (touch targets, unsafe links, bad or unknown business names).
+- Scale tests (30,000 stored bookings, neighbouring-day slot correctness) are in `sql/phase2.sql` section P10; the Founder overview is P11.
+
+## Mutation checks (tests proven able to fail)
+Each of these was broken on purpose in a scratch copy and the suites failed as they should: no visitor throttle, owner allowed to invite owners, invitation claim not rate limited, audit log containing an email address, email queue leaking an internal note, consent not checked, anon allowed to claim an invitation, widget accepting a `javascript:` privacy link, a full rollback missing a new function.
+Known weakness: the "slot lookup stays fast" test cannot tell the old query from the new one at 30,000 rows (both take about 1 ms).
