@@ -79,3 +79,4 @@ footer{background:var(--plum);color:#e9d9df;padding:40px 0;font-size:.92rem}foot
 .status.bad{background:#fdecea;border-color:#f1b0a9;color:#7a1b13}
 .ref{font-family:var(--serif);font-size:1.4rem;letter-spacing:.08em;color:var(--plum)}
 .btn[disabled]{opacity:.6;cursor:not-allowed;transform:none}
+.in-book .sticky-cta,.in-book nav a.btn{display:none!important}

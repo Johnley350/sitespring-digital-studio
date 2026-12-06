@@ -21,3 +21,7 @@ $('#lbclose').addEventListener('click',closeLb);
 lb.addEventListener('click',function(e){if(e.target===lb)closeLb()});
 lb.addEventListener('close',function(){if(last)last.focus()});
 })();
+
+/* While the booking form is on screen, hide the other "Request appointment" buttons (header and mobile bar) so the form's own button is the only one. */
+(function(){var b=document.getElementById('book');if(!b||!('IntersectionObserver' in window))return;
+new IntersectionObserver(function(e){document.body.classList.toggle('in-book',e[0].isIntersecting)},{threshold:0.05}).observe(b)})();
