@@ -18,8 +18,12 @@ function login(msg){
 function bump(){clearTimeout(idle);idle=setTimeout(function(){signOut('Signed out after 30 minutes of inactivity.')},1800000)}
 async function signOut(m){try{await sb.auth.signOut()}catch(e){}login(m)}
 async function enter(){
- out.hidden=false;main.replaceChildren();var root=el('div',{id:'bk-root'});main.appendChild(root);bump();
- var g=await sb.auth.getUser();BKAdmin.mount(root,{sb:sb,founder:false,toast:toast,userId:g&&g.data&&g.data.user&&g.data.user.id})}
+ out.hidden=false;main.replaceChildren();bump();var g=await sb.auth.getUser(),uid=g&&g.data&&g.data.user&&g.data.user.id;
+ var bar=el('div',{class:'card'}),b1=el('button',{class:'g on','data-p':'bookings'},'Bookings'),b2=el('button',{class:'g','data-p':'manage'},'Manage business'),r1=el('div',{id:'bk-root'}),r2=el('div',{id:'bkm-root',hidden:''}),managed=false;
+ bar.appendChild(b1);bar.appendChild(b2);main.appendChild(bar);main.appendChild(r1);main.appendChild(r2);
+ BKAdmin.mount(r1,{sb:sb,founder:false,toast:toast,userId:uid});
+ bar.addEventListener('click',function(e){var b=e.target.closest('button[data-p]');if(!b)return;var m=b.dataset.p==='manage';b1.classList.toggle('on',!m);b2.classList.toggle('on',m);r1.hidden=m;r2.hidden=!m;
+  if(m&&!managed){managed=true;BKManage.mount(r2,{sb:sb,founder:false,toast:toast,userId:uid})}})}
 out.addEventListener('click',function(){signOut()});
 document.addEventListener('click',bump);document.addEventListener('keydown',bump);
 (async function(){
