@@ -48,3 +48,6 @@ See `docs/PAYPAL.md`. Migration `migrations/20261206_paypal_online_payments.sql`
 
 ## CRM prospects and quotes
 Migration `migrations/20261207_crm_prospects_quotes.sql` is NOT applied. Until it is, the admin hides Prospects and Quotes automatically. It was validated in a rolled-back transaction (constraints, RLS, anon/non-admin denial).
+
+## Salon booking (demo)
+Migration `migrations/20261208_salon_booking.sql` is NOT applied. See `docs/salon/BOOKING.md`. Validated inside a rolled-back transaction (constraints, RLS, anon/non-admin denial, capacity, validation, admin transitions).
