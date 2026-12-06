@@ -52,3 +52,9 @@ Migration `migrations/20261207_crm_prospects_quotes.sql` is NOT applied. Until i
 ## Booking platform (multi-client)
 Migration `migrations/20261208_booking_multitenant.sql` is NOT applied. Architecture, isolation proof and what is still needed: `docs/booking/MULTI_TENANT.md`. New-client template: `templates/onboard_business.sql`.
 Rollback: `rollback/20261208_booking_multitenant_down.sql` (see `rollback/README.md`; tested by `test/sql/rollback_test.sh`).
+
+## Booking platform migrations (NOT applied to the live database; need the Founder's approval)
+- `migrations/20261208_booking_multitenant.sql`: businesses, members, services, hours, appointments, row level security, public request functions, Lumen & Lace demo business.
+- `migrations/20261209_booking_phase2.sql`: audit log, abuse throttle, consent, email queue, invitations, onboarding, privacy tools.
+- `rollback/`: `20261209_booking_phase2_down.sql` (phase 2 only) and `20261208_booking_multitenant_down.sql` (everything). Both delete booking data permanently.
+- `functions/bk-send-notifications/`: email sender, not deployed. See `docs/booking/NOTIFICATIONS.md`.

@@ -42,7 +42,7 @@ with sync_playwright() as p:
         pg.click('button[data-p=manage]');pg.wait_for_selector('#bkm-root .card button[data-m=tab]');return pg
     # ---------- owner portal ----------
     pg=new(PU,fx([BA],[dict(business_id='bizA',user_id='me-id',role='owner',label=None)]))
-    ok('portal: two sections (Bookings, Manage business); manage hidden until chosen',pg.locator('button[data-p]').count()==2 and pg.is_hidden('#bkm-root'))
+    ok('portal: three sections (Bookings, Manage business, Account security); manage hidden until chosen',pg.locator('button[data-p]').count()==3 and pg.is_hidden('#bkm-root'))
     manage(pg);t=pg.inner_text('#bkm-root')
     ok('manage: owner of ONE business gets no business picker and no Founder button',pg.locator('[data-m=biz]').count()==0 and pg.locator('[data-m=new]').count()==0)
     ok('services tab lists services; hostile name is shown as text, not executed',pg.locator('tr[data-sid]').count()==2 and not pg.evaluate('window.__x') and pg.locator('#bkm-root img').count()==0)
@@ -129,6 +129,22 @@ with sync_playwright() as p:
     ok('onboarding: one server call with parsed services; hours left to server default',cb['p_slug']=='zed-studio' and cb['p_services']==[{'category':'Hair','name':'Cut','price':'$30','duration_min':30},{'category':'Color','name':'Balayage','price':'$200+','duration_min':180}] and cb['p_hours'] is None,cb)
     ok('onboarding: owner invitation code shown once, nothing is emailed','11111-22222-33333-44444' in pg.inner_text('#bkm-out') and 'No email was sent' in pg.inner_text('#bkm-out'))
     ok('founder: no page errors',not pg.errs,pg.errs)
+
+    # ---------- two-factor (screens only; not tested against a live Supabase project) ----------
+    MFA="""
+c.auth.mfa={state:{aal:window.__AAL||'aal1',next:window.__NEXT||'aal1',factors:window.__FACT||[]},
+ getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:c.auth.mfa.state.aal,nextLevel:c.auth.mfa.state.next},error:null}),
+ listFactors:async()=>({data:{totp:c.auth.mfa.state.factors},error:null}),
+ enroll:async()=>({data:{id:'f1',totp:{qr_code:'data:image/svg+xml;utf-8,<svg xmlns=%22http://www.w3.org/2000/svg%22/>',secret:'JBSWY3DPEHPK3PXP'}},error:null}),
+ challengeAndVerify:async(a)=>{window.__LOG.push({mfa:'verify',args:a});return a.code==='123456'?(c.auth.mfa.state.aal='aal2',c.auth.mfa.state.factors=[{id:'f1',status:'verified'}],{data:{},error:null}):{data:null,error:{message:'bad'}}}};"""
+    pg=new(PU,'window.__NEXT="aal2";window.__FACT=[{id:"f1",status:"verified"}];'+fx([BA],[dict(business_id='bizA',user_id='me-id',role='owner',label=None)],extra=MFA),ready='#mfa')
+    ok('2FA: account with a second factor is asked for a code BEFORE any booking data is shown','Two-factor code' in pg.inner_text('#main') and pg.locator('#bk-root').count()==0)
+    pg.fill('#mfa','000000');pg.click('button[type=submit]');pg.wait_for_selector('#mfa');ok('2FA: wrong code is refused, still no data','not accepted' in pg.inner_text('#main') and pg.locator('#bk-root').count()==0)
+    pg.fill('#mfa','123456');pg.click('button[type=submit]');pg.wait_for_selector('#bk-root');ok('2FA: right code opens the portal',pg.locator('#bk-root').count()==1)
+    pg=new(PU,fx([BA],[dict(business_id='bizA',user_id='me-id',role='owner',label=None)],extra=MFA));pg.click('button[data-p=security]');pg.wait_for_selector('#sec-root button:has-text("Set up")')
+    pg.click('#sec-root button:has-text("Set up")');pg.wait_for_selector('#mfa-setup');ok('2FA setup: shows QR image and manual key','JBSWY3DPEHPK3PXP' in pg.inner_text('#sec-root') and pg.locator('#sec-root img').count()==1)
+    pg.fill('#mfa-setup','123456');pg.click('#sec-root form button');pg.wait_for_selector('#sec-root :text("is ON")');ok('2FA setup: correct code turns it ON; verify call carries the new factor id',[l for l in log(pg) if l.get('mfa')=='verify'][-1]['args']=={'factorId':'f1','code':'123456'})
+    ok('2FA screens: no page errors',not pg.errs,pg.errs)
     # mobile
     pg=new(PU,fx([BA],[dict(business_id='bizA',user_id='me-id',role='owner',label=None)]),w=390);manage(pg)
     ok('390px: management screen has no horizontal page overflow',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))

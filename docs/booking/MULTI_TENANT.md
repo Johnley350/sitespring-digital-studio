@@ -43,3 +43,7 @@ A scratch PostgreSQL 16 instance with a mock of Supabase auth/roles was built fr
 - Shared project risk: all clients share one database and one free-tier quota, and a future policy mistake could leak across clients. Keep the isolation suite and re-run it on every change to `bk_*`.
 - Each client is the owner of its customers' data. Before onboarding real clients, decide the privacy notice, data retention and deletion process (owners can delete appointments), and have the terms reviewed (OWNER DECISION).
 - Portal sign-in uses Supabase email and password with no MFA. Founder must create accounts and reset passwords.
+
+## Phase 2 additions (migration `20261209_booking_phase2.sql`, NOT applied)
+Audit log, abuse throttle, consent, email queue, invitations, Founder one-call onboarding, privacy tools: see `README.md` and `SECURITY.md`. Same isolation rules: every new table carries `business_id` (except the throttle counters, which hold only hashed keys), RLS is on for all nine `bk_` tables, and the new functions check the caller's role for the target business.
+Test evidence now: 255 SQL checks (132 isolation + 123 phase 2), rollback tests for phase 2 only and full, 25 end-to-end checks of the real widget against the real SQL functions, 50 management-screen checks, plus the earlier suites. Run everything with `test/run_all.sh`.

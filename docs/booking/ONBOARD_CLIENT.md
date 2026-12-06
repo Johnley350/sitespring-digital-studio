@@ -1,13 +1,15 @@
-# Onboarding a new client to the booking platform
+# Onboarding a new client to the booking platform (repeatable, about 10 minutes)
 
-Every step that changes the live database or site needs the Founder's approval first.
+Prerequisite: the booking migrations are applied (see `LAUNCH_CHECKLIST.md`). Every change to the live system needs the Founder's approval.
 
-1. **Create the owner login** in Supabase (Authentication > Users). Never give the user the admin role.
-2. **Create the business and its members (Founder only; owners cannot manage members)**: copy `supabase/templates/onboard_business.sql`, fill in slug, name, timezone, hours, services, owner email, and run it.
-3. **Add the widget to the client's site**: copy the form from `docs/booking/widget-example.html`, set `data-bk-business="client-slug"` (remove `data-bk-demo`), load `supabase-config.js` then `booking-widget.js`, and style it (`booking-widget.css` variables). The service list fills itself from the business's own data.
-4. **CSP**: the page's Content-Security-Policy must allow `connect-src https://*.supabase.co`.
-5. **Give the owner** the portal address (`portal.html`) and their login.
-6. **Test with ZZ_TEST data**: submit a request, approve and reschedule it in the portal, confirm another client's account cannot see it, then delete the test row.
-7. **Customer communication**: tell the owner customers are not notified automatically.
+1. **Create the business** in `admin.html` > Businesses > **+ New business**. Enter name, a web name (lowercase letters, numbers, dashes: it can never change), time zone, how many customers they can serve at once, and the services (one per line: `Category | Name | Price | Minutes`). Hours start Monday to Friday 9:00 to 17:00; the owner can change them.
+   The screen shows a **one-time owner invitation code** (expires in 14 days). No email is sent.
+2. **Create the owner's login** in Supabase (Authentication > Users > Add user). Never give them the admin role. Tell them their address (`portal.html`) and give them the code privately.
+3. **The owner signs in** to the portal, enters the code in the box at the bottom of the page, and opens **Manage business** to set: hours, services and prices, a notification email, the privacy notice link, and (recommended) Account security > two-factor.
+4. **Embed the widget** on the client's website: Manage business > Website embed shows the exact snippet for their web name (`docs/booking/README.md` explains the CSP rules). Remove `data-bk-demo` if you copied the demo markup.
+5. **Test with ZZ_TEST data**: request an appointment on the client's site, approve and reschedule it in the portal, check another client's account cannot see it, then erase the test record (Privacy tools).
+6. **Tell the owner plainly**: requests are not confirmed until they approve; customers are emailed only if email notifications have been set up (`NOTIFICATIONS.md`); they are responsible for their privacy notice (`PRIVACY_NOTICE_TEMPLATE.md`).
 
-Pausing a client: set `status = 'paused'` on their business (Founder only) and the public form stops accepting requests immediately.
+Adding staff: owner > Manage business > Team > Create invitation code; the staff member signs in with their own account and enters it. Removing staff: same screen.
+Pausing a client: Founder > Businesses > Settings > Status: Paused. The form stops accepting requests immediately.
+Alternative for scripted setups: `supabase/templates/onboard_business.sql` (SQL editor), then add the owner by invitation or `bk_add_member`.
