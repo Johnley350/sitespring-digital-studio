@@ -9,25 +9,25 @@ STUB=open(os.path.join(os.path.dirname(__file__),'stub.js')).read();res=[]
 def ok(n,c,x=''):c=bool(c);res.append(c);print(('PASS ' if c else 'FAIL ')+n+(' '+str(x)[:300] if not c and x else ''))
 def fx(biz,members,appts):
     return f"""window.__DB.bk_businesses={json.dumps(biz)};window.__DB.bk_members={json.dumps(members)};window.__DB.bk_appointments={json.dumps(appts)};
-window.__FAIL=null;const _cc=window.supabase.createClient;window.supabase.createClient=function(){{const c=_cc.apply(this,arguments),orig=c.rpc;
+window.__FAIL=null;const _cc=window.supabase.createClient;window.supabase.createClient=function(){{const c=_cc.apply(this,arguments),orig=c.rpc;c.auth.getUser=async()=>({{data:{{user:{{id:'me-id',email:'me@example.invalid',app_metadata:{{role:'admin'}}}}}}}});
  c.rpc=function(n,a){{if(!n.startsWith('bk_'))return orig.apply(this,arguments);window.__LOG.push({{rpc:n,args:a}});
   if(n==='bk_available_slots')return Promise.resolve({{data:['09:00:00','13:00:00'],error:null}});
   const x=window.__DB.bk_appointments.find(r=>r.id===a.p_id);if(!x)return Promise.resolve({{data:null,error:{{message:'NOT_FOUND'}}}});
   if(n==='bk_admin_set_status'){{x.status=a.p_status;return Promise.resolve({{data:{{id:x.id}},error:null}})}}
   if(n==='bk_admin_reschedule'){{x.status='rescheduled';return Promise.resolve({{data:{{id:x.id}},error:null}})}}}};
  const f=c.from;c.from=function(t){{const b=f.call(this,t);if(t==='bk_appointments'||t==='bk_businesses'||t==='bk_members'){{const o=b.order;b.order=function(){{return b}}}}return b}};return c}};"""
-def A(id,b,name,st='pending',d='2030-06-18',t='09:00:00'):
-    return dict(id=id,business_id=b,ref_code='R'+id.upper(),service_name='Svc '+name,price_text='$10',duration_min=30,appt_date=d,start_time=t,customer_name=name,customer_email=name.lower().replace(' ','')+'@example.invalid',customer_phone='4075550100',notes=None,status=st,orig_date=None,orig_time=None,admin_note=None)
+def A(id,b,name,st='pending',d='2030-06-18',t='09:00:00',who=None):
+    return dict(id=id,business_id=b,ref_code='R'+id.upper(),service_name='Svc '+name,price_text='$10',duration_min=30,appt_date=d,start_time=t,customer_name=name,customer_email=name.lower().replace(' ','')+'@example.invalid',customer_phone='4075550100',notes=None,status=st,orig_date=None,orig_time=None,admin_note=None,status_changed_by=(None if st=='pending' else (who or 'someone-else')))
 BA=dict(id='bizA',slug='lumen-lace',name='Lumen & Lace Salon (demo)',timezone='America/New_York',status='active',booking_enabled=True,capacity=2,slot_minutes=30,lead_minutes=60,horizon_days=60)
 BB=dict(id='bizB',slug='bella-barbers',name='Bella Barbers (test)',timezone='America/Chicago',status='active',booking_enabled=True,capacity=1,slot_minutes=30,lead_minutes=60,horizon_days=30)
-APP=[A('a1','bizA','Ann A'),A('a2','bizA','Amy A','approved'),A('b1','bizB','Bob B'),A('b2','bizB','Bea B')]
+APP=[A('a1','bizA','Ann A'),A('a2','bizA','Amy A','approved',who='me-id'),A('a3','bizA','Al A','approved'),A('b1','bizB','Bob B'),A('b2','bizB','Bea B')]
 with sync_playwright() as p:
     br=p.chromium.launch()
     def new(url,fix,w=1280,nosession=False,ready='nav a[data-v=dashboard]'):
         pg=br.new_context(viewport={'width':w,'height':900}).new_page();pg.errs=[];pg.confirms=[]
         pg.on('pageerror',lambda e:pg.errs.append(str(e)));pg.on('console',lambda m:pg.errs.append(m.text) if m.type=='error' and 'Failed to load resource' not in m.text else None)
         extra="""const _c2=window.supabase.createClient;window.supabase.createClient=function(){const c=_c2.apply(this,arguments);c.auth.getSession=async()=>({data:{session:null}});c.auth.signInWithPassword=async a=>{window.__LOGIN=a;return a.password==='good-pass'?{error:null}:{error:{message:'Invalid login credentials'}}};return c};""" if nosession else ''
-        pg.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(body=STUB+fix+extra,content_type='application/javascript'))
+        pg.route(lambda u:('cdn.jsdelivr.net' in u) or ('/vendor/supabase-js/' in u),lambda r:r.fulfill(body=STUB+fix+extra,content_type='application/javascript'))
         pg.on('dialog',lambda d:(pg.confirms.append(d.message),d.accept()))
         pg.goto(url);pg.wait_for_selector(ready);return pg
     log=lambda pg:pg.evaluate('window.__LOG')
@@ -53,6 +53,10 @@ with sync_playwright() as p:
     pg=new(PU,fx([BA],[dict(business_id='bizA',role='owner')],[a for a in APP if a['business_id']=='bizA']),ready='#bk-root table')
     t=pg.inner_text('#bk-root')
     ok('portal owner: sees only own business bookings, no business selector or column',rows(pg)==1 and 'Ann A' in t and 'Bob B' not in t and pg.locator('[data-bk=biz]').count()==0 and 'Bella' not in t and '<th>business</th>' not in pg.content(),t)
+    pg.click('button[data-bk=filter][data-s=approved]');ta=pg.inner_text('#bk-root table')
+    ok('AUDIT shown: own change says "you", another account\'s says "another account"',ta.count('changed by you')==1 and ta.count('changed by another account')==1,ta)
+    pg.click('button[data-bk=filter][data-s=pending]')
+    ok('AUDIT: pending (customer) requests show no "changed by"','changed by' not in pg.inner_text('#bk-root table'))
     ok('portal owner: role shown and booking toggle available','your role: owner' in t and pg.locator('button[data-bk=toggle]').count()==1,t[:300])
     pg.locator('button[data-bk=res][data-id=a1]').click();pg.wait_for_selector('dialog[open] input[name=d]');pg.fill('dialog input[name=d]','2030-07-02');pg.dispatch_event('dialog input[name=d]','change');pg.wait_for_function("document.querySelectorAll('dialog select option').length>1")
     ok('portal reschedule uses own business slug',[l for l in log(pg) if l.get('rpc')=='bk_available_slots'][-1]['args']['p_business']=='lumen-lace')

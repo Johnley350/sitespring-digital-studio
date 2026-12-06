@@ -3,7 +3,7 @@
 Every step that changes the live database or site needs the Founder's approval first.
 
 1. **Create the owner login** in Supabase (Authentication > Users). Never give the user the admin role.
-2. **Create the business**: copy `supabase/templates/onboard_business.sql`, fill in slug, name, timezone, hours, services, owner email, and run it.
+2. **Create the business and its members (Founder only; owners cannot manage members)**: copy `supabase/templates/onboard_business.sql`, fill in slug, name, timezone, hours, services, owner email, and run it.
 3. **Add the widget to the client's site**: copy the form from `docs/booking/widget-example.html`, set `data-bk-business="client-slug"` (remove `data-bk-demo`), load `supabase-config.js` then `booking-widget.js`, and style it (`booking-widget.css` variables). The service list fills itself from the business's own data.
 4. **CSP**: the page's Content-Security-Policy must allow `connect-src https://*.supabase.co`.
 5. **Give the owner** the portal address (`portal.html`) and their login.

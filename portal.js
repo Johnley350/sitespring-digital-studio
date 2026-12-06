@@ -19,7 +19,7 @@ function bump(){clearTimeout(idle);idle=setTimeout(function(){signOut('Signed ou
 async function signOut(m){try{await sb.auth.signOut()}catch(e){}login(m)}
 async function enter(){
  out.hidden=false;main.replaceChildren();var root=el('div',{id:'bk-root'});main.appendChild(root);bump();
- BKAdmin.mount(root,{sb:sb,founder:false,toast:toast})}
+ var g=await sb.auth.getUser();BKAdmin.mount(root,{sb:sb,founder:false,toast:toast,userId:g&&g.data&&g.data.user&&g.data.user.id})}
 out.addEventListener('click',function(){signOut()});
 document.addEventListener('click',bump);document.addEventListener('keydown',bump);
 (async function(){

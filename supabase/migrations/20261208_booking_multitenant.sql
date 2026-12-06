@@ -11,7 +11,9 @@
 --    bk_request_appointment, each scoped by business slug.
 --  * Admin RPCs derive the business from the appointment row and re-check membership, so an id from
 --    another business is treated as NOT_FOUND.
---  * Staff: manage appointments. Owner: also services, hours, settings, members. Founder: everything.
+--  * Staff: manage appointments. Owner: also services, hours, settings. Founder: everything, and ONLY the Founder manages members
+--    (add/remove/list), so no business owner can probe which emails have accounts.
+--  * Audit: every status change / reschedule records WHO did it (status_changed_by = the signed-in user, taken from the login, never from input).
 
 -- ---------- tables ----------
 create table if not exists public.bk_businesses (
@@ -68,6 +70,7 @@ create table if not exists public.bk_appointments (
   orig_date date, orig_time time, admin_note text check (admin_note is null or length(admin_note) <= 500),
   created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
   status_changed_at timestamptz not null default now(),
+  status_changed_by uuid references auth.users(id) on delete set null,                     -- who last changed the status (NULL = customer request, or account since deleted)
   foreign key (service_id, business_id) references public.bk_services(id, business_id) on delete restrict  -- service must belong to the SAME business
 );
 create index if not exists bk_appt_slot_idx on public.bk_appointments (business_id, appt_date, start_time) where status in ('pending','approved','rescheduled');
@@ -252,7 +255,7 @@ begin
   if not ((r.status = 'pending' and p_status in ('approved','rejected','cancelled'))
        or (r.status in ('approved','rescheduled') and p_status in ('approved','completed','cancelled'))) then
     raise exception 'INVALID_TRANSITION' using errcode='P0001'; end if;
-  update public.bk_appointments set status = p_status, status_changed_at = now(),
+  update public.bk_appointments set status = p_status, status_changed_at = now(), status_changed_by = (select auth.uid()),
          admin_note = coalesce(nullif(btrim(coalesce(p_note,'')),''), admin_note) where id = p_id returning * into r;
   return jsonb_build_object('id', r.id, 'status', r.status);
 end $f$;
@@ -271,17 +274,18 @@ begin
   if not exists (select 1 from public.bk__slots(r.business_id, p_date, r.service_id, p_id) s where s = p_time) then
     raise exception 'SLOT_UNAVAILABLE' using errcode='P0001'; end if;
   update public.bk_appointments set orig_date = coalesce(orig_date, appt_date), orig_time = coalesce(orig_time, start_time),
-         appt_date = p_date, start_time = p_time, status = 'rescheduled', status_changed_at = now(),
+         appt_date = p_date, start_time = p_time, status = 'rescheduled', status_changed_at = now(), status_changed_by = (select auth.uid()),
          admin_note = coalesce(nullif(btrim(coalesce(p_note,'')),''), admin_note) where id = p_id returning * into r;
   return jsonb_build_object('id', r.id, 'status', r.status, 'date', r.appt_date, 'time', r.start_time);
 end $f$;
 
--- Members: the user must already exist in Supabase Auth (created by the Founder). No invitations/emails are sent from here.
+-- Members: FOUNDER ONLY. The user must already exist in Supabase Auth (created by the Founder). No invitations/emails are sent from here.
+-- Business owners get the same 'FORBIDDEN' answer for every email, so these functions cannot be used to discover who has an account.
 create or replace function public.bk_add_member(p_business uuid, p_email text, p_role text) returns jsonb
 language plpgsql security definer set search_path to '' as $f$
 declare uid uuid;
 begin
-  if (select auth.uid()) is null or not public.bk_is_owner(p_business) then raise exception 'FORBIDDEN' using errcode='42501'; end if;
+  if not coalesce(public.is_admin(), false) then raise exception 'FORBIDDEN' using errcode='42501'; end if;
   if p_role not in ('owner','staff') then raise exception 'INVALID_ROLE' using errcode='P0001'; end if;
   if not exists (select 1 from public.bk_businesses where id = p_business) then raise exception 'NOT_FOUND' using errcode='P0002'; end if;
   select id into uid from auth.users where lower(email) = lower(btrim(coalesce(p_email,''))) limit 1;
@@ -294,10 +298,7 @@ end $f$;
 create or replace function public.bk_remove_member(p_business uuid, p_user uuid) returns jsonb
 language plpgsql security definer set search_path to '' as $f$
 begin
-  if (select auth.uid()) is null or not public.bk_is_owner(p_business) then raise exception 'FORBIDDEN' using errcode='42501'; end if;
-  if not public.is_admin() and exists (select 1 from public.bk_members where business_id = p_business and user_id = p_user and role = 'owner')
-     and (select count(*) from public.bk_members where business_id = p_business and role = 'owner') <= 1 then
-    raise exception 'LAST_OWNER' using errcode='P0001'; end if;
+  if not coalesce(public.is_admin(), false) then raise exception 'FORBIDDEN' using errcode='42501'; end if;
   delete from public.bk_members where business_id = p_business and user_id = p_user;
   return jsonb_build_object('removed', true);
 end $f$;
@@ -305,7 +306,7 @@ end $f$;
 create or replace function public.bk_list_members(p_business uuid) returns table (user_id uuid, email text, role text)
 language plpgsql stable security definer set search_path to '' as $f$
 begin
-  if (select auth.uid()) is null or not public.bk_is_owner(p_business) then raise exception 'FORBIDDEN' using errcode='42501'; end if;
+  if not coalesce(public.is_admin(), false) then raise exception 'FORBIDDEN' using errcode='42501'; end if;
   return query select m.user_id, u.email::text, m.role from public.bk_members m join auth.users u on u.id = m.user_id
                where m.business_id = p_business order by m.role, u.email;
 end $f$;

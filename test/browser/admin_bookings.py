@@ -31,7 +31,7 @@ with sync_playwright() as p:
     def new(sal=True,w=1280):
         pg=br.new_context(viewport={'width':w,'height':900}).new_page();pg.errs=[];pg.confirms=[];pg.prompts=['']
         pg.on('pageerror',lambda e:pg.errs.append(str(e)))
-        pg.route('https://cdn.jsdelivr.net/**',lambda r:r.fulfill(body=STUB+(SAL if sal else ''),content_type='application/javascript'))
+        pg.route(lambda u:('cdn.jsdelivr.net' in u) or ('/vendor/supabase-js/' in u),lambda r:r.fulfill(body=STUB+(SAL if sal else ''),content_type='application/javascript'))
         def dlg(d):
             if d.type=='confirm':
                 pg.confirms.append(d.message); d.accept() if pg.__dict__.get('accept',True) else d.dismiss()

@@ -134,10 +134,17 @@ do $$ declare bA text := t.c('A'); idA text := t.c('apptA'); d date := t.c('d'):
   perform t.rec('ownerA reschedules own request (history kept)', r->>'status'='rescheduled' and r->>'time'='14:00:00', r::text);
   perform t.rec('reschedule into unavailable time refused', t.err('select public.bk_admin_reschedule('''||idA||''','''||(d+5)||''',''03:00'')') like '%SLOT_UNAVAILABLE%');
   perform t.rec('invalid transition refused (rescheduled -> rejected)', t.err('select public.bk_admin_set_status('''||idA||''',''rejected'')') like '%INVALID_TRANSITION%');
-  perform t.rec('ownerA list_members works for own business', (select count(*) from public.bk_list_members(bA::uuid)) = 2);
-  perform t.rec('cannot demote/remove the only owner (LAST_OWNER)', t.err('select public.bk_remove_member('''||bA||''','''||t.c('oa')||''')') like '%LAST_OWNER%');
+  perform t.rec('member management is Founder-only: ownerA cannot list/add/remove even in OWN business',
+     t.err('select * from public.bk_list_members('''||bA||''')') like '%FORBIDDEN%' and t.err('select public.bk_add_member('''||bA||''',''staff.b@bella.test'',''staff'')') like '%FORBIDDEN%'
+     and t.err('select public.bk_remove_member('''||bA||''','''||t.c('sa')||''')') like '%FORBIDDEN%');
+  perform t.rec('NO account enumeration: known and unknown emails give the IDENTICAL error to an owner',
+     t.err('select public.bk_add_member('''||bA||''',''owner.b@bella.test'',''staff'')') = t.err('select public.bk_add_member('''||bA||''',''no-such-person@nowhere.test'',''staff'')')
+     and t.err('select public.bk_add_member('''||bA||''',''no-such-person@nowhere.test'',''staff'')') like '%FORBIDDEN%');
+  perform t.rec('owner membership table view unchanged (still own business only)', t.n('select 1 from public.bk_members') = 2);
   reset role;
   perform t.rec('orig date/time preserved after reschedule', t.sv('select orig_time::text from public.bk_appointments where id='''||idA||'''') = '10:00:00');
+  perform t.rec('AUDIT: reschedule by ownerA recorded status_changed_by = ownerA', t.sv('select status_changed_by::text from public.bk_appointments where id='''||idA||'''') = t.c('oa'));
+  perform t.rec('membership unchanged by the attempts', t.sv('select count(*)::text from public.bk_members where business_id='''||bA||'''') = '2');
 end $$;
 
 -- ===== 6. staff: appointments yes; services/settings/members/delete no; still no cross-business =====
@@ -189,7 +196,11 @@ do $$ declare bA text := t.c('A'); bB text := t.c('B'); idB text := t.c('apptB')
   perform t.rec('Founder pauses a business', t.rows('update public.bk_businesses set status=''paused'' where slug=''new-client-co''')=1);
   perform t.rec('Founder adds owner to new business', public.bk_add_member((select id from public.bk_businesses where slug='new-client-co'), 'owner.b@bella.test', 'owner')->>'role'='owner');
   perform t.rec('Founder can still read CRM/finance', t.n('select 1 from public.clients')=1 and t.n('select 1 from public.invoices')=1 and t.n('select 1 from public.payments')=1);
-  perform t.rec('add_member for unknown user = USER_NOT_FOUND', t.err('select public.bk_add_member('''||bA||''',''ghost@nowhere.test'',''staff'')') like '%USER_NOT_FOUND%');
+  perform t.rec('Founder: add_member for unknown user = USER_NOT_FOUND (Founder may know)', t.err('select public.bk_add_member('''||bA||''',''ghost@nowhere.test'',''staff'')') like '%USER_NOT_FOUND%');
+  perform t.rec('Founder lists members of any business with emails', (select count(*) from public.bk_list_members(bA::uuid) where email like '%@lumen.test') = 2);
+  perform t.rec('Founder removes a member', public.bk_remove_member(bA::uuid, t.c('sa')::uuid)->>'removed' = 'true' and t.sv('select count(*)::text from public.bk_members where business_id='''||bA||'''') = '1');
+  perform t.rec('Founder re-adds the member', public.bk_add_member(bA::uuid, 'staff.a@lumen.test', 'staff')->>'role' = 'staff');
+  perform t.rec('AUDIT: Founder reschedule recorded status_changed_by = Founder', t.sv('select status_changed_by::text from public.bk_appointments where id='''||idB||'''') = t.c('fid'));
   reset role;
 end $$;
 
@@ -252,4 +263,27 @@ do $$ begin
   perform t.rec('all bk_ SECURITY DEFINER functions pin search_path', (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'bk\_%' and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig,'{}')) c where c like 'search_path=%')) = 0);
   perform t.rec('anon can execute exactly the 3 public RPCs', (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'bk\_%' and has_function_privilege('anon', p.oid, 'execute')) = 'bk_available_slots,bk_public_catalog,bk_request_appointment');
   perform t.rec('existing tables: policies and grants byte-identical to before migration', (select md5(string_agg(x, '|' order by x)) from (select tablename||policyname||coalesce(qual,'')||coalesce(with_check,'') x from pg_policies where schemaname='public' and tablename not like 'bk\_%' union all select table_name||grantee||privilege_type from information_schema.role_table_grants where table_schema='public' and table_name not like 'bk\_%') s) = '__BEFORE__');
+end $$;
+
+-- ===== 13. audit trail: who changed a status =====
+do $$ declare idA text := t.c('apptA'); idB text := t.c('apptB'); newid uuid; begin
+  perform t.rec('AUDIT: staffA completing A appointment recorded as staffA', t.sv('select status_changed_by::text from public.bk_appointments where id='''||idA||'''') = t.c('sa'),
+                t.sv('select status_changed_by::text from public.bk_appointments where id='''||idA||''''));
+  perform t.rec('AUDIT: Founder approval of B recorded as Founder', t.sv('select status_changed_by::text from public.bk_appointments where id='''||idB||'''') = t.c('fid'));
+  perform t.rec('AUDIT: brand-new customer request has NULL status_changed_by', (select count(*) from public.bk_appointments where status='pending' and status_changed_by is not null) = 0);
+  -- cannot be forged: no direct update right, and RPC takes no actor argument
+  perform t.as_user(t.c('ob'));
+  perform t.rec('AUDIT: owner cannot write status_changed_by directly', t.err('update public.bk_appointments set status_changed_by = '''||t.c('oa')||''' where id='''||idB||'''') like '%permission denied%');
+  perform t.rec('AUDIT: bk_admin_set_status has no actor parameter (cannot impersonate)', (select pronargs from pg_proc where proname='bk_admin_set_status') = 3);
+  reset role;
+  -- an ownerB action is attributed to ownerB
+  update public.bk_appointments set status='pending' where id = idB::uuid;   -- test setup only (superuser)
+  perform t.as_user(t.c('ob'));
+  perform public.bk_admin_set_status(idB::uuid, 'rejected', 'audit test');
+  reset role;
+  perform t.rec('AUDIT: ownerB rejection recorded as ownerB', t.sv('select status_changed_by::text from public.bk_appointments where id='''||idB||'''') = t.c('ob'));
+  -- deleting the account keeps the booking and clears the pointer
+  delete from auth.users where id = t.c('ob')::uuid;
+  perform t.rec('AUDIT: deleting the user keeps the appointment, pointer becomes NULL', t.sv('select (status_changed_by is null)::text from public.bk_appointments where id='''||idB||'''') = 'true');
+  perform t.rec('AUDIT: status_changed_at moves with status_changed_by', (select count(*) from public.bk_appointments where status<>'pending' and status_changed_by is not null and status_changed_at is null) = 0);
 end $$;

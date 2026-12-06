@@ -51,3 +51,4 @@ Migration `migrations/20261207_crm_prospects_quotes.sql` is NOT applied. Until i
 
 ## Booking platform (multi-client)
 Migration `migrations/20261208_booking_multitenant.sql` is NOT applied. Architecture, isolation proof and what is still needed: `docs/booking/MULTI_TENANT.md`. New-client template: `templates/onboard_business.sql`.
+Rollback: `rollback/20261208_booking_multitenant_down.sql` (see `rollback/README.md`; tested by `test/sql/rollback_test.sh`).
