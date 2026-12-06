@@ -20,6 +20,7 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);colo
 .note{background:#fef3c7;color:#78350f;padding:10px 12px;border-radius:10px;margin-bottom:14px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 16px;border-radius:9px;display:none;z-index:9}
 @media(max-width:800px){body{display:block}nav{width:100%;height:auto;position:static;display:flex;overflow-x:auto;gap:4px}nav b{display:none}nav a{white-space:nowrap}main{padding:14px}}
+@media(max-width:700px){.wrap{padding:10px}.wrap svg{max-width:100%;height:auto}.wrap table,.wrap tbody,.wrap tr,.wrap td{display:block;width:100%}.wrap tr.hd{display:none}.wrap tr{border:1px solid var(--bd);border-radius:10px;margin:0 0 10px;padding:6px 12px;background:var(--bg)}.wrap td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:6px 0;white-space:normal;text-align:right;overflow-wrap:anywhere}.wrap td::before{content:attr(data-label);color:var(--mu);font-size:12px;text-transform:uppercase;text-align:left;flex:0 0 36%}.wrap td[data-label=""]::before,.wrap td[colspan]::before{content:none}.wrap td[data-label=""]{flex-wrap:wrap;justify-content:flex-start;gap:8px;padding-top:10px}button{min-height:40px}button.g{padding:8px 12px;margin:0}}
 </style></head><body>
 <nav id="nav"></nav><main id="main"><div class="card">Loading…</div></main><dialog id="dlg"></dialog><div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -43,7 +44,7 @@ invoices:{t:'Invoices',o:'created_at',c:['invoice_number','client_id','amount','
 expenses:{t:'Expenses',o:'expense_date',c:['description','category','vendor','amount','expense_date'],f:[['description','Description','text',0,1],['category','Category','select',['Software','Hosting/Domains','Ads','Contractors','Tools','Other'],1],['vendor','Vendor','text'],['amount','Amount','number',0,1],['expense_date','Date','date',0,1]]},
 services:{t:'Services & Pricing',o:'sort_order',c:['name','category','price_from','is_active','sort_order'],f:[['name','Name','text',0,1],['category','Category','select',['Website','Brand','Marketing','Other'],1],['description','Description','textarea'],['price_from','Starting price (blank = custom quote)','number'],['price_note','Price note','text'],['is_active','Show on site','select',[['true','Yes'],['false','No']],1],['sort_order','Order','number']]}
 };
-const TABLES=[...Object.keys(E),'payments','settings'];
+const TABLES=[...Object.keys(E),'payments','settings','deliverables'];
 const nm=(t,id)=>{const r=(C[t]||[]).find(x=>x.id===id);return r?(r.full_name||r.project_name):'-'};
 function cell(k,r){const v=r[k];if(k==='client_id')return esc(nm('clients',v));if(k==='project_id')return esc(nm('projects',v));
 if(['amount','price','price_from'].includes(k))return v==null?'Custom quote':money(v);
@@ -75,25 +76,50 @@ function settingsView(){const g=k=>{const s=(C.settings||[]).find(x=>x.key===k);
 return`<div class="top"><h2>Business settings</h2></div><div class="note">These are your own notes, stored privately in the database and visible only to the admin. They are not shown on the public website or on invoices yet.</div><div class="card">`+SKEYS.map(([k,l])=>`<label>${esc(l)}<textarea id="s_${k}" rows="${k.includes('terms')||k.includes('payment')?4:1}" maxlength="2000">${esc(g(k))}</textarea></label>`).join('')+`<button data-a="savesettings">Save settings</button></div>`}
 async function saveSettings(){const rows=SKEYS.map(([k])=>({key:k,value:($('#s_'+k).value||'').trim()}));
 if(await run(sb.from('settings').upsert(rows,{onConflict:'key'}),'Settings saved'))await loadAll()}
-const RESTORE=['clients','projects','tasks','service_requests','expenses','services'];
+const RESTORE=['clients','projects','tasks','service_requests','invoices','expenses','services','deliverables','settings'];
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const keyOf=k=>k==='settings'?'key':'id';
+function restorePlan(d){const plan=[],problems=[];let paidSkipped=0;
+for(const k of RESTORE){if(d[k]===undefined)continue;if(!Array.isArray(d[k])){problems.push(k+' is not a list');continue}
+const have=new Set((C[k]||[]).map(x=>x[keyOf(k)]));const rows=[];let bad=0,exist=0;
+for(const x of d[k]){const id=x&&typeof x==='object'&&!Array.isArray(x)?x[keyOf(k)]:null;
+if(!id||(k!=='settings'&&!UUID.test(String(id)))){bad++;continue}
+if(k==='invoices'&&(x.status==='paid'||x.paid_at)){paidSkipped++;continue}
+if(have.has(id)){exist++;continue}rows.push(x)}
+plan.push({k,rows,exist,bad})}
+return{plan,problems,paidSkipped}}
 async function restore(){const f=$('#rf').files[0];if(!f)return toast('Choose a backup file first.');
+if(f.size>20*1024*1024)return toast('That file is too large to be a SiteSpring backup.');
 let d;try{d=JSON.parse(await f.text())}catch(e){return toast('That file is not a valid backup.')}
 if(!d||typeof d!=='object'||Array.isArray(d))return toast('That file is not a valid backup.');
-const plan=RESTORE.filter(k=>Array.isArray(d[k])&&d[k].length);if(!plan.length)return toast('The backup has nothing this tool can restore.');
-if(!confirm('Restore missing records from this backup?\n'+plan.map(k=>k+': '+d[k].length+' in file').join('\n')+'\n\nExisting records are never changed or replaced. Invoices and payments are not restored.'))return;
-let added=0,skipped=0;
-for(const k of plan){for(let i=0;i<d[k].length;i+=100){const chunk=d[k].slice(i,i+100).filter(x=>x&&typeof x==='object'&&x.id);
-if(!chunk.length)continue;const r=await sb.from(k).upsert(chunk,{onConflict:'id',ignoreDuplicates:true}).select('id');
-if(r.error){toast(k+': '+r.error.message);await loadAll();return}added+=(r.data||[]).length;skipped+=chunk.length-(r.data||[]).length}}
-toast('Restore finished: '+added+' added, '+skipped+' already existed.');await loadAll()}
-function backup(){return`<h2>Backup</h2><div class="card"><p>Download business data as JSON. Store it somewhere private: it contains customer information. Included: inquiries, clients, projects, tasks, invoices, expenses, services, payments and settings. Not included: the deliverables table, admin login accounts, and anything outside the database.</p><button data-a="export">Download backup</button></div><div class="card"><h3>Restore missing records</h3><p>Choose a backup file from this page. Only records that are missing are added. Existing records are never changed, and invoices, payments and settings are not restored (invoices and payments can only be created through the normal workflow).</p><input type="file" id="rf" accept="application/json,.json"> <button data-a="restore">Restore from file</button></div>`}
+if(d._meta&&d._meta.app&&d._meta.app!=='SiteSpring')return toast('That file is not a SiteSpring backup.');
+await loadAll();
+const {plan,problems,paidSkipped}=restorePlan(d);
+if(problems.length)return toast('Backup problem: '+problems.join('; '));
+if(!plan.length)return toast('The backup has nothing this tool can restore.');
+const todo=plan.filter(p=>p.rows.length);
+if(!todo.length)return toast('Nothing to restore: every record in the file already exists.'+(paidSkipped?' ('+paidSkipped+' paid or refunded invoices are never restored.)':''));
+const msg='Restore from this backup?\n\n'+plan.map(p=>p.k+': '+p.rows.length+' to add, '+p.exist+' already exist (kept as they are)'+(p.bad?', '+p.bad+' unusable':'')).join('\n')
++(paidSkipped?'\n\nPaid or refunded invoices skipped: '+paidSkipped:'')
++'\n\nExisting records are never changed, replaced or deleted. Paid invoices, payments and admin login accounts are not restored.';
+if(!confirm(msg))return;
+let added=0,failed=0,firstErr='';
+for(const p of todo){const oc=keyOf(p.k);
+for(let i=0;i<p.rows.length;i+=50){const chunk=p.rows.slice(i,i+50);
+const r=await sb.from(p.k).upsert(chunk,{onConflict:oc,ignoreDuplicates:true}).select(oc);
+if(!r.error){added+=(r.data||[]).length;continue}
+for(const row of chunk){const one=await sb.from(p.k).upsert([row],{onConflict:oc,ignoreDuplicates:true}).select(oc);
+if(one.error){failed++;if(!firstErr)firstErr=p.k+': '+(one.error.code==='23503'?'a linked record is missing':one.error.code==='23505'?'a duplicate value already exists':one.error.message)}else added+=(one.data||[]).length}}}
+toast('Restore finished: '+added+' added'+(failed?', '+failed+' could not be restored ('+firstErr+')':'')+'. Nothing existing was changed.');await loadAll()}
+function backup(){return`<h2>Backup</h2><div class="card"><h3>Download a backup</h3><p>Downloads a JSON file that you keep privately: it contains customer information.</p><p><b>Included:</b> inquiries, clients, projects, tasks, invoices, payments, expenses, services, deliverables and settings.</p><button data-a="export">Download backup</button></div><div class="card"><h3>Restore missing records</h3><p>Choose a backup file. You will see exactly what will be added before anything happens. Existing records are never changed, replaced or deleted.</p><p><b>Restored:</b> clients, projects, tasks, inquiries, unpaid invoices, expenses, services, deliverables and settings.</p><p><b>Not restored:</b> paid or refunded invoices and all payments, because they can only be created through Mark paid and Refund, which keeps invoices and payments consistent (they remain in your backup file as a record); and admin login accounts.</p><input type="file" id="rf" accept="application/json,.json"> <button data-a="restore">Restore from file</button></div><div class="card"><h3>Admin login accounts</h3><p>Your admin account is managed by Supabase Auth and is not part of the backup, because login accounts and passwords cannot be safely copied like ordinary records. If the account were lost, it would have to be re-created and given the admin role by someone with access to the Supabase project. The role is set on the server, never from this page.</p></div>`}
+function labelCells(){document.querySelectorAll('.wrap table').forEach(t=>{const hs=[...t.querySelectorAll('th')].map(h=>h.textContent.trim());t.querySelectorAll('tr').forEach(r=>{if(r.querySelector('th')){r.classList.add('hd');return}[...r.children].forEach((td,i)=>td.setAttribute('data-label',hs[i]||''))})})}
 function render(){const items=[['dashboard','Dashboard'],...Object.keys(E).map(k=>[k,E[k].t]),['payments','Payments'],['settings','Settings'],['backup','Backup']];
 $('#nav').innerHTML='<b>SiteSpring Admin</b>'+items.map(i=>`<a data-v="${i[0]}" class="${i[0]===V?'on':''}">${i[1]}</a>`).join('')+`<a data-a="signout">Sign out</a>`;
-$('#main').innerHTML=V==='dashboard'?dash():V==='backup'?backup():V==='payments'?payments():V==='settings'?settingsView():listHTML(V)}
+$('#main').innerHTML=V==='dashboard'?dash():V==='backup'?backup():V==='payments'?payments():V==='settings'?settingsView():listHTML(V);labelCells()}
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3000)}
 async function loadAll(){for(const t of TABLES){const r=await sb.from(t).select('*');if(r.error){toast(t+': '+r.error.message);C[t]=[]}else C[t]=r.data}
 for(const k in E)C[k].sort((a,b)=>{const x=a[E[k].o],y=b[E[k].o],r=typeof x==='number'?x-y:String(x||'').localeCompare(String(y||''));return k==='services'?r:-r});render()}
-async function run(p,msg){const r=await p;if(r.error){const c=r.error.code,m=r.error.message||'';toast(c==='23503'?'This record is linked to other records (for example payments or invoices), so it cannot be deleted.':c==='23514'?m:c==='23505'?'That already exists (duplicate).':'Error: '+m);return false}if(msg)toast(msg);return r.data||true}
+async function run(p,msg){const r=await p;if(r.error){const c=r.error.code,m=r.error.message||'';toast(c==='23503'?'This record is linked to other records (for example invoices, payments, projects or tasks), so it cannot be deleted.':c==='23514'?m:c==='23505'?'That already exists (duplicate).':'Error: '+m);return false}if(msg)toast(msg);return r.data||true}
 function form(k,id){const e=E[k],r=id?C[k].find(x=>x.id===id):{status:{service_requests:'new',projects:'pending',tasks:'todo',invoices:'draft'}[k],expense_date:today(),is_active:true,category:e.f.find(f=>f[0]==='category')?e.f.find(f=>f[0]==='category')[3][0]:undefined};
 $('#dlg').innerHTML=`<form id="f"><h3>${id?'Edit':'Add'} · ${e.t}</h3>${k==='invoices'&&r.status==='paid'?'<div class="note">This invoice is paid, so its status, amount and client are locked.</div>':''}`+e.f.map(([n,l,t,o,req])=>{const v=r[n]==null?'':r[n];let i;const lock=k==='invoices'&&r.status==='paid'&&['client_id','amount','status'].includes(n);
 if(t==='select'){let op=(typeof o==='function'?o():o).map(x=>Array.isArray(x)?x:[x,x]);if(k==='invoices'&&n==='status'&&!lock)op=op.filter(x=>x[0]!=='paid');if(lock&&!op.some(x=>String(x[0])===String(v)))op.push([v,v]);i=`<select name="${n}" ${req?'required':''}${lock?' disabled':''}>${req&&typeof o!=='function'?'':'<option value="">-</option>'}${op.map(x=>`<option value="${esc(x[0])}"${String(x[0])===String(v)?' selected':''}>${esc(x[1])}</option>`).join('')}</select>`}
@@ -125,7 +151,7 @@ if(a==='add')form(k);else if(a==='edit')form(k,id);else if(a==='convert')convert
 else if(a==='del'){if(confirm('Delete this record? This cannot be undone.')&&await run(sb.from(k).delete().eq('id',id),'Deleted'))loadAll()}
 else if(a==='signout')signOut();
 else if(a==='login'){const r=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(r.error)return login('Sign-in failed. Check your email and password.');enter()}
-else if(a==='export'){const x=URL.createObjectURL(new Blob([JSON.stringify(C,null,1)],{type:'application/json'})),l=document.createElement('a');l.href=x;l.download='sitespring-backup-'+today()+'.json';l.click()}});
+else if(a==='export'){const x=URL.createObjectURL(new Blob([JSON.stringify({_meta:{app:'SiteSpring',format:2,created:new Date().toISOString(),counts:Object.fromEntries(Object.keys(C).map(k=>[k,(C[k]||[]).length]))},...C},null,1)],{type:'application/json'})),l=document.createElement('a');l.href=x;l.download='sitespring-backup-'+today()+'.json';l.click()}});
 document.addEventListener('keydown',e=>{bump();if(e.key==='Enter'&&e.target.id==='pw')$('[data-a=login]').click()});
 (async()=>{if(!window.supabase)return login('The Supabase library did not load (network, ad blocker, or a sandboxed preview). Open the deployed site instead.');
 if(!cfg.url||!cfg.anonKey)return login('supabase-config.js was not found next to admin.html, or it does not define url and anonKey. Check that it is deployed in the same folder.');

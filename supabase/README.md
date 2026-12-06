@@ -16,6 +16,8 @@ Recorded in Supabase's migration history, in this order:
 6. `inquiry_not_blank_check` - rejects inquiries whose name, email or service is only whitespace (constraint `service_requests_not_blank_chk`).
 7. `payments_only_via_function` - a payment can only become `paid`, and an invoice can only become `paid`, inside `record_invoice_payment` (it sets the transaction-local flag `sitespring.recording`). Direct API inserts of paid payments, direct "mark paid" updates, zero-amount paid payments and unlinked paid payments are rejected by the guard triggers. `record_invoice_payment` also refuses zero-amount invoices. Verified 3 Dec 2026 with a rollback-only test as the admin role (8/8 checks: direct paid insert, direct mark-paid, pending-to-paid and zero-amount payment all blocked; normal payment, double-payment block, paid-invoice lock and refund all behaved correctly; nothing persisted).
 
+8. `restrict_cascade_deletes` - deleting a client, or a project that still has tasks or deliverables, is now blocked instead of silently deleting the linked projects, tasks and deliverables (these three foreign keys were `ON DELETE CASCADE`, now `RESTRICT`). The admin shows a "linked to other records" message.
+
 ## Security model
 - The browser uses only the project URL and the public anon key (`supabase-config.js`). Never put a service-role key in browser code.
 - Visitors can only insert inquiries (status `new`) and read active services.
@@ -28,12 +30,15 @@ Recorded in Supabase's migration history, in this order:
 - Payments are manual records. No payment provider is connected, and nothing on the website charges cards.
 - 5 Dec 2026: Social Media Management is shown as "Starting at $199/month". Its `price_note` now begins with "Billed monthly." (the public page adds "/month" when a note starts with that phrase). Portfolio Websites has no price, so it shows "Custom quote". No other service was changed.
 
-## Backup and restore (what it covers)
-- **Download backup** exports: inquiries, clients, projects, tasks, invoices, expenses, services, payments and settings, with every column.
-- **Not included:** the `deliverables` table, admin login accounts (Supabase Auth), and anything outside the database (for example your email).
-- **Restore** only adds missing records, matched by `id`; it never changes or replaces an existing record. It restores clients, projects, tasks, inquiries, expenses and services only. It does not restore invoices, payments or settings. Invoices and payments can only be created through the normal workflow, which protects against invoices and payments disagreeing.
+## Backup and restore
+- **Download backup** exports every row of: inquiries, clients, projects, tasks, invoices, payments, expenses, services, deliverables and settings, plus a `_meta` block (app name, format 2, date, row counts).
+- **Admin login accounts are handled separately.** They live in Supabase Auth, are not part of the backup, and cannot be safely copied like ordinary rows. If the account were lost it must be re-created and given `app_metadata.role = admin` by someone with access to the Supabase project.
+- **Restore only adds missing records.** Matching is by `id` (by `key` for settings). Existing records are never changed, replaced or deleted. Before anything happens the admin sees a confirmation listing, per table, how many records will be added, how many already exist, and how many are unusable.
+- **Restored:** clients, projects, tasks, inquiries, unpaid invoices (draft/sent/overdue), expenses, services, deliverables, settings. Restored in that order so links resolve.
+- **Not restored:** paid or refunded invoices and all payments. They can only be created through Mark paid and Refund (database guards), which keeps invoices and payments consistent. They stay in the backup file as a record. Admin login accounts are also not restored.
+- **Validation:** file must be valid JSON, under 20 MB, an object, and (if it has `_meta`) from SiteSpring. Each table must be a list; rows with a missing or non-UUID id are rejected. Rows that fail (for example a missing linked record or a duplicate invoice number) are skipped one by one and reported; they never abort the rest.
 - A backup file contains customer information. Store it privately.
-- Tested on a simulated backend only (restore adds missing records, skips existing ones, rejects invalid files). Not run against the live database.
+- Tested on a simulated backend (33 checks). Not run against the live database with real data.
 
 ## Legal pages
-`privacy.html` and `terms.html` are drafts written to match how the site works. They are not legal advice. Items marked OWNER REVIEW on the pages need the owner's decision (legal business name, payment schedule, refund policy, ownership of work, liability wording, governing law, data retention, backup storage).
+`privacy.html` and `terms.html` are drafts written to match how the site works. They are not legal advice. The pages state plain default terms (50% deposit and 14-day invoices, deposit not refundable once work starts, ownership passes on full payment, 12-month retention of unconverted inquiries, backups deleted after 12 months). Items marked OWNER APPROVAL need the owner's personal decision: legal business name and location, liability wording (lawyer review), governing law, retention periods, and the backup practice.
