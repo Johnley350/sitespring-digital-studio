@@ -61,7 +61,7 @@ Reviewed 2026-12-07 against the live project's catalog (read-only). Object-level
 | Repeat: 20261208 after phase 2 | **Refused**, and every function and policy unchanged; verification still 10 of 10 |
 | CRM behaviour: admin can use it; non-admin and anonymous cannot; constraints refuse bad stage, no party, negative amount; default deposit 25 | **12 of 12** |
 | 20261207 rollback: refuses with rows; removes only CRM objects when empty; booking still 10 of 10 | **6 of 6** |
-| Full suite (run_all) | see the commit message and the final report |
+| Full suite (`test/run_all.sh`), final state of commit 521ea8d | **26 of 26 suites PASS, 0 FAIL** (node units, SQL, rollback, backup/restore, browser, phone-width, end-to-end, deployment smoke) |
 
 ## 7. Rollback order (if needed after applying)
 1. `20261209_booking_phase2_down.sql` (phase-2 data only)
