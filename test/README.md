@@ -16,5 +16,6 @@ Known weakness: the "slot lookup stays fast" test cannot tell the old query from
 ## Phase 3 additions
 - `notify_db.test.mjs`: real sender logic + real queue functions on a scratch PostgreSQL, fake provider (dry runs, cap, retries, no secrets stored, sender functions closed to anon/signed-in users).
 - `browser/states.py`: loading, error and empty states of the booking page and widget (catalog down, no services, availability down, no free times, double click, network drop, each error code).
+- `browser/mobile_overflow.py`: at 320, 360 and 390 px, every owner and Founder screen (bookings, services, opening hours, team, settings, activity, privacy tools, embed, security, all-businesses, new-business dialog): nothing may stick out past the screen edge and the page may not scroll sideways.
 - `sql/phase2.sql` P12: all 42 status transitions. `sql/rollback_test.sh` scenario 4: phase 1 refuses to run over phase 2.
 - `browser/admin_bookings.py`: bounded loading window and period selector.

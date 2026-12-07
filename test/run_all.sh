@@ -17,5 +17,6 @@ run "browser: portal + multi-biz"  python3 test/browser/portal_and_multibiz.py
 run "browser: management screens"  python3 test/browser/manage_ui.py
 run "browser: per-business booking page + mobile" python3 test/browser/book_page.py
 run "browser: error/empty/loading states" python3 test/browser/states.py
+run "browser: phone-width audit (no overflow, all screens)" python3 test/browser/mobile_overflow.py
 run "end-to-end: real widget + real SQL functions" bash test/e2e/run.sh
 echo -e "$SUM"; [ $FAIL = 0 ] && echo "ALL SUITES PASS" || { echo "SOME SUITES FAILED"; exit 1; }

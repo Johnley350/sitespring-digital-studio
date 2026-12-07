@@ -86,7 +86,7 @@ function mount(root,o){bkAutoLabel(root);
 
  /* ---- hours ---- */
  function vHours(b){var by={};(S.data.hours||[]).forEach(function(h){by[h.dow]=h});
-  return'<div class="note">Times are local to the business ('+esc(b.timezone)+'). Customers can only request times that fit inside these hours. Untick a day to close it.</div><form data-m="hours-save" class="card"><table>'
+  return'<div class="note">Times are local to the business ('+esc(b.timezone)+'). Customers can only request times that fit inside these hours. Untick a day to close it.</div><form data-m="hours-save" class="card"><table class="m-hrs">'
   +[1,2,3,4,5,6,0].map(function(d){var h=by[d];return'<tr><td class="m-w140"><label class="m-lab"><input class="m-auto" type="checkbox" name="open'+d+'"'+(h?' checked':'')+'> '+DAYS[d]+'</label></td><td><input class="m-w130" type="time" name="o'+d+'" value="'+(h?t5(h.open_time):'09:00')+'"> to <input class="m-w130" type="time" name="c'+d+'" value="'+(h?t5(h.close_time):'17:00')+'"></td></tr>'}).join('')
   +'</table><button>Save hours</button></form>'}
  async function hoursSave(f){var up=[],del=[];for(var d=0;d<7;d++){if(f.elements['open'+d].checked){var o1=f.elements['o'+d].value,c1=f.elements['c'+d].value;if(!o1||!c1||c1<=o1)return toast(DAYS[d]+': closing must be after opening.');up.push({business_id:S.sel,dow:d,open_time:o1,close_time:c1})}else del.push(d)}
@@ -114,7 +114,7 @@ function mount(root,o){bkAutoLabel(root);
 
  /* ---- settings ---- */
  function vSettings(b){var n=function(k,l,min,max,help){return'<label>'+l+'<input name="'+k+'" type="number" min="'+min+'" max="'+max+'" value="'+esc(b[k])+'">'+(help?'<span class="mu">'+help+'</span>':'')+'</label>'};
-  var warn=b.require_consent&&!b.privacy_url?'<div class="note">Customers are asked to agree to a privacy notice, but no privacy notice link is set yet. Add one below before you take real bookings.</div>':'';
+  var warn=b.require_consent&&!b.privacy_url?'<div class="note">Customers are asked to agree to a privacy notice, but no privacy notice link is set yet. Until you add one below, the public booking form shows as closed, so no real bookings can come in.</div>':'';
   return warn+'<form data-m="settings" class="card"><div class="m-grid">'
   +'<label>Business name<input name="name" value="'+esc(b.name)+'" maxlength="120" required></label>'
   +'<label>Time zone<input name="timezone" list="m-tz" value="'+esc(b.timezone)+'" required><datalist id="m-tz">'+TZS.map(function(z){return'<option value="'+z+'">'}).join('')+'</datalist></label>'

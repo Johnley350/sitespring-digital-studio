@@ -12,6 +12,7 @@ $P -c "insert into auth.users(email) values ('a@x.test')" >/dev/null
 BEFORE_FP=$($P -c "$FP"); BEFORE_FP2=$($P -c "$FP2"); BEFORE_DATA=$($P -c "$DATA")
 $P -f "$M" >/dev/null 2>&1; chk "phase 1 applies" "$($P -c "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname like 'bk\_%' and c.relkind='r'")" "5"
 $P -f "$M2" >/dev/null 2>&1; chk "phase 2 applies on top" "$($P -c "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname like 'bk\_%' and c.relkind='r'")" "9"
+$P -c "update public.bk_businesses set privacy_url='https://example.test/privacy' where slug='lumen-lace'" >/dev/null
 $P -c "set role anon" -c "select public.bk_request_appointment('lumen-lace','Brow tint',(current_date+3 + ((3 - extract(dow from current_date+3)::int + 7) % 7)),'10:00','Roll Back','rb@x.test','4075550100',null,true)" >/dev/null
 chk "booking data exists before rollback" "$($P -c "select count(*) from public.bk_appointments")" "1"
 $P -f "$R" >/dev/null 2>&1; chk "rollback runs" "$?" "0"
@@ -22,6 +23,7 @@ $P -f "$R" >/dev/null 2>&1; chk "second run is harmless" "$?" "0"
 $P -f "$M" >/dev/null 2>&1; chk "phase 1 can be re-applied after rollback" "$($P -c "select count(*) from public.bk_businesses")" "1"
 # --- scenario 2: roll back ONLY phase 2, keep phase 1 data
 $P -f "$M2" >/dev/null 2>&1
+$P -c "update public.bk_businesses set privacy_url='https://example.test/privacy' where slug='lumen-lace'" >/dev/null
 $P -c "set role anon" -c "select public.bk_request_appointment('lumen-lace','Gel manicure',(current_date+3 + ((3 - extract(dow from current_date+3)::int + 7) % 7)),'10:00','Keep Me','keep@x.test','4075550100',null,true)" >/dev/null
 chk "scenario 2: booking exists with consent recorded" "$($P -c "select count(*) from public.bk_appointments where consent_at is not null")" "1"
 $P -f "$R2" >/dev/null 2>&1; chk "scenario 2: phase-2 rollback runs" "$?" "0"

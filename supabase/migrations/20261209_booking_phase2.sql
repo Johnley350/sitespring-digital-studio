@@ -350,7 +350,8 @@ begin
   digits := regexp_replace(coalesce(p_phone,''), '[^0-9]', '', 'g');
   if length(digits) < 7 or length(digits) > 15 or length(btrim(p_phone)) > 30 then raise exception 'INVALID_PHONE' using errcode='P0001'; end if;
   if p_notes is not null and length(p_notes) > 500 then raise exception 'INVALID_NOTES' using errcode='P0001'; end if;
-  select * into b from public.bk_businesses where slug = p_business and status = 'active' and booking_enabled;
+  /* A business that asks for consent but has no privacy notice link set is NOT open to the public yet (set up the notice first). */
+  select * into b from public.bk_businesses where slug = p_business and status = 'active' and booking_enabled and (not require_consent or privacy_url is not null);
   if not found then raise exception 'BOOKING_CLOSED' using errcode='P0001'; end if;
   if b.require_consent and not coalesce(p_consent, false) then raise exception 'CONSENT_REQUIRED' using errcode='P0001'; end if;
   select * into svc from public.bk_services where business_id = b.id and name = p_service and is_active;
@@ -384,13 +385,13 @@ begin
   select * into b from public.bk_businesses where slug = p_business;
   if not found or b.status <> 'active' then return null; end if;
   return jsonb_build_object(
-    'business', jsonb_build_object('slug', b.slug, 'name', b.name, 'timezone', b.timezone, 'enabled', b.booking_enabled,
+    'business', jsonb_build_object('slug', b.slug, 'name', b.name, 'timezone', b.timezone, 'enabled', (b.booking_enabled and (not b.require_consent or b.privacy_url is not null)),
                                    'horizon_days', b.horizon_days, 'slot_minutes', b.slot_minutes,
                                    'privacy_url', b.privacy_url, 'terms_url', b.terms_url, 'require_consent', b.require_consent),
-    'services', case when not b.booking_enabled then '[]'::jsonb else coalesce((
+    'services', case when not (b.booking_enabled and (not b.require_consent or b.privacy_url is not null)) then '[]'::jsonb else coalesce((
         select jsonb_agg(jsonb_build_object('category', s.category, 'name', s.name, 'price', s.price_text, 'duration_min', s.duration_min)
                          order by s.sort_order, s.name) from public.bk_services s where s.business_id = b.id and s.is_active), '[]'::jsonb) end,
-    'hours', case when not b.booking_enabled then '[]'::jsonb else coalesce((
+    'hours', case when not (b.booking_enabled and (not b.require_consent or b.privacy_url is not null)) then '[]'::jsonb else coalesce((
         select jsonb_agg(jsonb_build_object('dow', h.dow, 'open', h.open_time, 'close', h.close_time) order by h.dow)
         from public.bk_hours h where h.business_id = b.id), '[]'::jsonb) end);
 end $f$;

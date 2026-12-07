@@ -31,7 +31,8 @@ Nothing below has been done. Each numbered item that changes the live database, 
 
 ## F. Per client
 18. Founder > Businesses > New business (one form). Give the client the one-time owner code.
-19. The client sets: privacy notice link, terms link, their notification email, hours, services and prices (Manage business).
+19. **Privacy gate (enforced by the database):** a business that asks customers to agree to a privacy notice stays CLOSED to the public (form shows 'not available', requests are refused) until it has an https privacy notice link. This includes the demo salon (`lumen-lace`): set its link in Manage business, Settings, or it will show as closed. The Founder 'All businesses' overview lists 'no privacy notice link' as a setup gap.
+19b. The client sets: privacy notice link, terms link, their notification email, hours, services and prices (Manage business).
 20. Paste the embed snippet on their site. Test with a ZZ_TEST request. See `ONBOARD_CLIENT.md`.
 21. **Client decisions I cannot make for them (OWNER DECISION):** privacy notice text, terms, how long to keep records (they can erase from Privacy tools), who may be staff.
 
