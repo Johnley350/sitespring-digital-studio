@@ -13,3 +13,12 @@ test('draft is noindex and clearly marked, written outside the live folder', () 
 test('owner text is escaped, not injected', () => { const h = privacyHtml(good()); assert.ok(!h.includes('<b>x</b>')); assert.ok(h.includes('&lt;b&gt;x&lt;/b&gt;')); assert.ok(!h.includes('Acme <Salon>')); });
 test('deposit and email sections appear only when applicable', () => { const f = good(); f.takes_deposits = false; f.uses_email_notifications = false; assert.ok(!/PayPal/.test(privacyHtml(f))); assert.ok(!/Deposits/.test(termsHtml(f))); assert.ok(/PayPal/.test(privacyHtml(good()))); });
 test('bad slug / email rejected', () => { const f = good(); f.slug = '../x'; assert.ok(validate(f).some((m) => /slug/.test(m))); const g = good(); g.contact_email = 'nope'; assert.ok(validate(g).some((m) => /contact_email/.test(m))); });
+
+import { spawnSync } from 'node:child_process';
+test('--init creates a blank facts file once and never overwrites', () => {
+  const slug = 'zz-init-' + process.pid; const dest = path.resolve('legal', slug + '.json');
+  try { const r = spawnSync('node', ['scripts/build_business_legal.mjs', '--init', slug], { encoding: 'utf8' }); assert.equal(r.status, 0); const j = JSON.parse(fs.readFileSync(dest, 'utf8')); assert.equal(j.slug, slug); assert.equal(j.approved, false); assert.equal(j.business_name, '');
+    const r2 = spawnSync('node', ['scripts/build_business_legal.mjs', '--init', slug], { encoding: 'utf8' }); assert.notEqual(r2.status, 0);
+    const r3 = spawnSync('node', ['scripts/build_business_legal.mjs', 'legal/' + slug + '.json'], { encoding: 'utf8' }); assert.equal(r3.status, 2); assert.match(r3.stderr, /business_name/);
+  } finally { fs.rmSync(dest, { force: true }); }
+});

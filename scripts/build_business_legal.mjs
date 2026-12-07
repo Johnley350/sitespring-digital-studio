@@ -89,6 +89,12 @@ export function build(f, { root, draft = false }) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const a = process.argv.slice(2);
   if (a.includes('--check-example')) { for (const [k, v] of Object.entries(REQUIRED)) console.log(`${k.padEnd(26)} ${v}`); for (const [k, [d, v]] of Object.entries(CONDITIONAL)) console.log(`${k.padEnd(26)} (if ${d} is true) ${v}`); process.exit(0); }
+  const root0 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const ii = a.indexOf('--init');   // node scripts/build_business_legal.mjs --init <slug>  -> creates legal/<slug>.json from the blank template (never overwrites)
+  if (ii >= 0) { const slug = a[ii + 1] || ''; const err = validate({ slug }).find((m) => /slug/.test(m)); if (err) { console.error('Give a valid web name, e.g. --init bella-barbers (3-40 lowercase letters, digits, hyphens)'); process.exit(1); }
+    const dest = path.join(root0, 'legal', slug + '.json'); if (fs.existsSync(dest)) { console.error(dest + ' already exists; not overwritten.'); process.exit(1); }
+    const t = JSON.parse(fs.readFileSync(path.join(root0, 'legal', 'example-business.EXAMPLE.json'), 'utf8')); delete t._note; t.slug = slug; for (const k of Object.keys(t)) if (typeof t[k] === 'string' && t[k].startsWith('[')) t[k] = '';
+    fs.writeFileSync(dest, JSON.stringify(t, null, 2) + '\n'); console.log('Created ' + path.relative(root0, dest) + '. Fill it in WITH the business owner, then run: node scripts/build_business_legal.mjs legal/' + slug + '.json --draft'); process.exit(0); }
   const file = a.find((x) => !x.startsWith('--')); if (!file) { console.error('usage: node scripts/build_business_legal.mjs legal/<slug>.json [--draft]'); process.exit(1); }
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); let f;
   try { f = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.error('Cannot read the facts file: ' + e.message); process.exit(1); }

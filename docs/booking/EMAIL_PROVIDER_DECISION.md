@@ -1,0 +1,6 @@
+# Email provider: recommendation (Resend)
+**Choose Resend**, for one reason I can show in code and tests: it supports an `Idempotency-Key` header, which our sender uses (`bk-outbox-<id>`) so a retry after a timeout cannot email a customer twice. Brevo works but has no equivalent in our integration, so a rare duplicate is possible. Free-tier limits and prices change: check resend.com/pricing yourself; I did not verify them and nothing here activates a paid plan.
+
+## Setup (you; about 15 minutes)
+1. Create a Resend account (free tier). 2. Domains, Add Domain: the domain you own (a subdomain such as `mail.yourdomain.com` keeps it separate). 3. At your DNS host add the records Resend shows (SPF, DKIM, and a DMARC TXT such as `v=DMARC1; p=none`); click Verify. 4. API Keys, create one with **"Sending access"** limited to that domain. 5. In Supabase, Edge Functions, Secrets add `BK_EMAIL_PROVIDER=resend`, `BK_EMAIL_API_KEY` (the key), `BK_EMAIL_FROM` (e.g. `bookings@mail.yourdomain.com`), `BK_CRON_SECRET` (24+ random characters). Type them yourself in the dashboard.
+## Then I do (after your approval): deploy `bk-send-notifications`, dry run, wrong-secret and GET checks, and **one** test message to the single address you name, run by you with `node test/email_provider_live.mjs --send you@example.com`.

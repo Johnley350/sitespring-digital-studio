@@ -13,3 +13,9 @@ Prerequisite: the booking migrations are applied (see `LAUNCH_CHECKLIST.md`). Ev
 Adding staff: owner > Manage business > Team > Create invitation code; the staff member signs in with their own account and enters it. Removing staff: same screen.
 Pausing a client: Founder > Businesses > Settings > Status: Paused. The form stops accepting requests immediately.
 Alternative for scripted setups: `supabase/templates/onboard_business.sql` (SQL editor), then add the owner by invitation or `bk_add_member`.
+
+## Legal pages step (added)
+1. `node scripts/build_business_legal.mjs --init <web-name>` creates `legal/<web-name>.json` (blank, not approved).
+2. Fill it in with the owner (every field is explained by `--check-example`).
+3. `... legal/<web-name>.json --draft` for review; the owner and their lawyer approve; the owner sets `approved: true`.
+4. `... legal/<web-name>.json` builds the final pages (refuses if anything is missing); commit, merge and deploy, then enter the printed links in Manage business, Settings. See `LEGAL_PAGES_AND_APPROVALS.md`.
