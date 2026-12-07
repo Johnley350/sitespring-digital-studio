@@ -10,11 +10,13 @@ db crm1; $Q -d crm1 -f "$D/bootstrap.sql" -f "$MG/20261208_booking_multitenant.s
 BEFORE=$($Q -d crm1 -c "$FP")
 $Q -d crm1 -f "$MG/20261207_crm_prospects_quotes.sql" >/dev/null 2>&1 && a1=ok || a1=fail; chk "CRM migration applies cleanly" "$a1" ok
 $Q -d crm1 -f "$MG/20261207_crm_prospects_quotes.sql" >/dev/null 2>&1 && a2=ok || a2=fail; chk "...and a second run is harmless" "$a2" ok
-OUT=$($Q -F'|' -d crm1 -f "$V/post_apply_checks_crm.sql"); BAD=$(echo "$OUT" | awk -F'|' '$3!="t"' | wc -l); N=$(echo "$OUT" | wc -l); chk "CRM verification: all 11 checks ok" "$BAD/$N" "0/11"
+OUT=$($Q -F'|' -d crm1 -f "$V/post_apply_checks_crm.sql"); BAD=$(echo "$OUT" | awk -F'|' '$3!="t"' | wc -l); N=$(echo "$OUT" | wc -l); chk "CRM verification: all 12 checks ok" "$BAD/$N" "0/12"
+D2=$($Q -d crm1 -c "set role authenticated; select set_config('request.jwt.claims','{\"sub\":\"11111111-1111-4111-8111-111111111111\",\"app_metadata\":{\"role\":\"admin\"}}', false); with p as (insert into public.prospects(business_name) values ('Default test') returning id) insert into public.quotes(prospect_id,title,amount) select id,'Default deposit',100 from p; select deposit_percent from public.quotes where title='Default deposit';" 2>&1 | tail -1)
+chk "a new quote defaults to a 25 percent deposit (stored value)" "$D2" 25
 chk "existing CRM/booking policies and grants unchanged (new prospects/quotes objects excluded)" "$($Q -d crm1 -c "$FP")" "$BEFORE"
 # admin (Founder) can create a prospect and a quote; the quote number is generated
 A=$($Q -d crm1 -c "set role authenticated; select set_config('request.jwt.claims','{\"sub\":\"11111111-1111-4111-8111-111111111111\",\"app_metadata\":{\"role\":\"admin\"}}', false); insert into public.prospects(business_name,stage) values ('Acme Salon','new'); insert into public.quotes(prospect_id,title,amount) select id,'Website',499 from public.prospects where business_name='Acme Salon'; select quote_number from public.quotes;" 2>&1 | tail -1)
-chk "admin can create a prospect and a quote, number generated" "$A" "Q-0001"
+chk "admin can create a prospect and a quote, number generated (format Q-nnnn)" "$(echo "$A" | grep -cE '^Q-[0-9]{4}$')" 1
 # a signed-in NON-admin sees nothing and cannot write
 NA=$($Q -d crm1 -c "set role authenticated; select set_config('request.jwt.claims','{\"sub\":\"22222222-2222-4222-8222-222222222222\",\"app_metadata\":{\"role\":\"customer\"}}', false); select count(*) from public.prospects;" 2>&1 | tail -1)
 chk "non-admin sees no prospects" "$NA" 0

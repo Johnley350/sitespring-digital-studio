@@ -129,7 +129,7 @@ with sync_playwright() as p:
     # ---- reusability: same widget, a different business (docs/booking/widget-example.html) ----
     EX='http://127.0.0.1:8771/docs/booking/widget-example.html'
     pg=page('ok',url=EX)
-    pg.wait_for_function("document.querySelectorAll('[name=service] option').length>1")
+    pg.wait_for_selector('[name=service] option >> nth=1', state='attached')
     ok('B: services filled from B catalog (not hard-coded)',pg.eval_on_selector_all('[name=service] option[value]:not([value=""])','e=>e.map(x=>x.textContent)')==['Haircut ($30)','Beard trim ($15)'])
     ok('B: catalog requested for bella-barbers only',[x[1] for x in pg.m.calls if x[0]=='bk_public_catalog']==[{'p_business':'bella-barbers'}])
     ok('B: date window uses B horizon (30 days) and B timezone',pg.get_attribute('[name=date]','max')==(datetime.date.fromisoformat(pg.get_attribute('[name=date]','min'))+datetime.timedelta(days=30)).isoformat())

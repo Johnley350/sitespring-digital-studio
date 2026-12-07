@@ -8,9 +8,9 @@
 - Email templates reviewed (SQL): "request received" says NOT confirmed; approval and rejection wording only after the business acts.
 
 ## Found and recorded, not changed (need your decision)
-1. **Public contact email mismatch:** the public site and the privacy/terms pages use `llan72403@gmail.com`. Your requested contact is `johnleyjeanlouis26@gmail.com`. Changing a public page is your call.
+1. **Public contact email: DECIDED, keep `llan72403@gmail.com`** (no change).
 2. **Email footer has no business contact details** (transactional wording only). Minor; add a contact line before real sends.
-3. **Deposit default:** the quotes table defaults to a 50% deposit. Business choice; confirm.
+3. **Deposit default: DECIDED 25%** for quotes (migration default, quote screen, template). Still open: public `terms.html` says 50%, and the live invoice "Split 50/50" button is unchanged. Booking deposits are fixed dollar amounts per service (no percent field exists).
 4. **Migration status:** 20261207 is on `main` but unapplied in production. It was missing from the earlier pending list and is now in the runbook.
 
 ## Not verified (cannot be done from this environment)

@@ -32,7 +32,7 @@ create table if not exists public.quotes (
   prospect_id     uuid references public.prospects(id) on delete restrict,
   title           text not null check (length(btrim(title)) > 0),
   amount          numeric(12,2) not null check (amount >= 0),
-  deposit_percent integer not null default 50 check (deposit_percent between 0 and 100),
+  deposit_percent integer not null default 25 check (deposit_percent between 0 and 100),
   status          text not null default 'draft' check (status in ('draft','sent','accepted','declined','expired')),
   valid_until     date,
   notes           text,

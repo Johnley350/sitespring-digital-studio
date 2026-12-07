@@ -87,7 +87,7 @@ const c=await run(sb.from('clients').insert({full_name:p.contact_name||p.busines
 if(await run(sb.from('prospects').update({stage:'won',next_follow_up:null}).eq('id',id),'Client created and prospect marked won'))await loadAll()}
 async function quoteToInvoices(id){const q=(C.quotes||[]).find(x=>x.id===id);if(!q||q.status!=='accepted'||!q.client_id||!(Number(q.amount)>0))return;
 if((C.invoices||[]).some(i=>String(i.description||'').startsWith('Quote '+q.quote_number)))return toast('Invoices for '+q.quote_number+' already exist.');
-const tot=Math.round(Number(q.amount)*100),dp=Math.round(tot*(q.deposit_percent==null?50:q.deposit_percent)/100),bal=tot-dp;
+const tot=Math.round(Number(q.amount)*100),dp=Math.round(tot*(q.deposit_percent==null?25:q.deposit_percent)/100),bal=tot-dp;
 if(!confirm('Create DRAFT invoices for '+q.quote_number+': deposit '+money(dp/100)+' and balance '+money(bal/100)+'? Nothing is sent or charged.'))return;
 const rows=[];if(dp>0)rows.push({client_id:q.client_id,amount:dp/100,status:'draft',description:'Quote '+q.quote_number+' - '+q.title+' (deposit)'});if(bal>0)rows.push({client_id:q.client_id,amount:bal/100,status:'draft',description:'Quote '+q.quote_number+' - '+q.title+' (balance)'});
 if(await run(sb.from('invoices').insert(rows),'Draft invoices created'))await loadAll()}

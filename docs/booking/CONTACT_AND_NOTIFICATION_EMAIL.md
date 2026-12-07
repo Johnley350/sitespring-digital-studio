@@ -1,5 +1,11 @@
 # Contact and notification email (proposed values, not yet applied)
 
+**DECIDED (2026-12-07): keep the existing public contact email `llan72403@gmail.com`. It is not replaced.**
+
+Your Gmail `johnleyjeanlouis26@gmail.com` is an additional address for notifications only if you want them there (not used on any public page).
+
+Earlier proposal (superseded for the public contact):
+
 Proposed for SiteSpring's own contact and notification address: **johnleyjeanlouis26@gmail.com**
 
 - Use as SiteSpring's public contact email in `privacy.html` and `terms.html` once you confirm.

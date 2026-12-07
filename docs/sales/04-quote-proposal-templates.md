@@ -8,7 +8,7 @@ Prepared for: [Client name], [Business] · Prepared by: SiteSpring Digital Studi
 **Includes:** [bullet list from the package]
 **Not included:** [domain/hosting fees, photography, ongoing edits after the revision period, third-party fees]
 **Timeline:** [e.g. first draft in X business days after we receive content; launch after approval]
-**Price:** $[Total]  ·  **Deposit:** [50]% = $[Deposit] due to start  ·  **Balance:** $[Balance] due before launch
+**Price:** $[Total]  ·  **Deposit:** [25]% = $[Deposit] due to start  ·  **Balance:** $[Balance] due before launch
 **Revisions:** [N] rounds included. Extra work billed at $[rate]/hour or quoted separately. 
 **Ownership:** [Who owns the site files after final payment: OWNER DECISION]
 **Payment:** [Manual methods listed in Settings, or PayPal link once enabled]

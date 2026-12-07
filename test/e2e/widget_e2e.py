@@ -29,10 +29,11 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.on('console', lambda m: pg.errs.append(m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
         pg.route('**/*.html', nocsp); pg.route('**/rest/v1/rpc/*', fwd)
         pg.route('**/supabase-config.js', lambda r: r.fulfill(body=CFG, content_type='application/javascript'))
-        pg.goto(url); pg.wait_for_function("document.querySelectorAll('[name=service] option').length>1", timeout=15000); return pg
+        pg.goto(url); pg.wait_for_selector('[name=service] option >> nth=1', state='attached', timeout=15000); return pg
     def pick(pg, svc, d):
         pg.select_option('[name=service]', svc); pg.fill('[name=date]', d); pg.dispatch_event('[name=date]', 'change')
-        pg.wait_for_function("document.querySelector('#slots input')||/No open|not available/.test(document.querySelector('#slots').textContent)", timeout=15000)
+        # final state only: slot radios, or the widget's note (its transient 'Checking availability...' does not count)
+        pg.locator('#slots input, #slots-msg:not(:has-text("Checking"))').first.wait_for(state='attached', timeout=15000)
     def fill(pg, name, email, consent=True):
         pg.fill('[name=name]', name); pg.fill('[name=phone]', '(407) 555-0142'); pg.fill('[name=email]', email); pg.fill('[name=notes]', 'e2e note')
         if consent and pg.locator('[name=consent]').count(): pg.check('[name=consent]')

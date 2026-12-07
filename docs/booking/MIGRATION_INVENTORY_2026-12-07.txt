@@ -1,0 +1,208 @@
+# Migration object inventory (generated 2026-12-07 by diffing the catalog before and after each migration, on the production-shaped scratch copy)
+
+## 20261207_crm_prospects_quotes
+Added objects:
+  + grant prospects to authenticated DELETE
+  + grant prospects to authenticated INSERT
+  + grant prospects to authenticated SELECT
+  + grant prospects to authenticated UPDATE
+  + grant prospects to postgres DELETE
+  + grant prospects to postgres INSERT
+  + grant prospects to postgres REFERENCES
+  + grant prospects to postgres SELECT
+  + grant prospects to postgres TRIGGER
+  + grant prospects to postgres TRUNCATE
+  + grant prospects to postgres UPDATE
+  + grant quotes to authenticated DELETE
+  + grant quotes to authenticated INSERT
+  + grant quotes to authenticated SELECT
+  + grant quotes to authenticated UPDATE
+  + grant quotes to postgres DELETE
+  + grant quotes to postgres INSERT
+  + grant quotes to postgres REFERENCES
+  + grant quotes to postgres SELECT
+  + grant quotes to postgres TRIGGER
+  + grant quotes to postgres TRUNCATE
+  + grant quotes to postgres UPDATE
+  + index prospects_follow_up_idx
+  + index prospects_pkey
+  + index quotes_pkey
+  + index quotes_quote_number_key
+  + index quotes_status_idx
+  + policy prospects.sitespring_admin_all_prospects (ALL)
+  + policy quotes.sitespring_admin_all_quotes (ALL)
+  + sequence quote_number_seq
+  + table prospects
+  + table quotes
+
+## 20261208_booking_multitenant
+Added objects:
+  + function bk__slots(uuid,date,uuid,uuid)
+  + function bk_add_member(uuid,text,text)
+  + function bk_admin_reschedule(uuid,date,time without time zone,text)
+  + function bk_admin_set_status(uuid,text,text)
+  + function bk_available_slots(text,date,text,uuid)
+  + function bk_businesses_guard()
+  + function bk_is_member(uuid)
+  + function bk_is_owner(uuid)
+  + function bk_list_members(uuid)
+  + function bk_public_catalog(text)
+  + function bk_remove_member(uuid,uuid)
+  + function bk_request_appointment(text,text,date,time without time zone,text,text,text,text)
+  + grant bk_appointments to authenticated DELETE
+  + grant bk_appointments to authenticated SELECT
+  + grant bk_appointments to postgres DELETE
+  + grant bk_appointments to postgres INSERT
+  + grant bk_appointments to postgres REFERENCES
+  + grant bk_appointments to postgres SELECT
+  + grant bk_appointments to postgres TRIGGER
+  + grant bk_appointments to postgres TRUNCATE
+  + grant bk_appointments to postgres UPDATE
+  + grant bk_businesses to authenticated DELETE
+  + grant bk_businesses to authenticated INSERT
+  + grant bk_businesses to authenticated SELECT
+  + grant bk_businesses to authenticated UPDATE
+  + grant bk_businesses to postgres DELETE
+  + grant bk_businesses to postgres INSERT
+  + grant bk_businesses to postgres REFERENCES
+  + grant bk_businesses to postgres SELECT
+  + grant bk_businesses to postgres TRIGGER
+  + grant bk_businesses to postgres TRUNCATE
+  + grant bk_businesses to postgres UPDATE
+  + grant bk_hours to authenticated DELETE
+  + grant bk_hours to authenticated INSERT
+  + grant bk_hours to authenticated SELECT
+  + grant bk_hours to authenticated UPDATE
+  + grant bk_hours to postgres DELETE
+  + grant bk_hours to postgres INSERT
+  + grant bk_hours to postgres REFERENCES
+  + grant bk_hours to postgres SELECT
+  + grant bk_hours to postgres TRIGGER
+  + grant bk_hours to postgres TRUNCATE
+  + grant bk_hours to postgres UPDATE
+  + grant bk_members to authenticated SELECT
+  + grant bk_members to postgres DELETE
+  + grant bk_members to postgres INSERT
+  + grant bk_members to postgres REFERENCES
+  + grant bk_members to postgres SELECT
+  + grant bk_members to postgres TRIGGER
+  + grant bk_members to postgres TRUNCATE
+  + grant bk_members to postgres UPDATE
+  + grant bk_services to authenticated DELETE
+  + grant bk_services to authenticated INSERT
+  + grant bk_services to authenticated SELECT
+  + grant bk_services to authenticated UPDATE
+  + grant bk_services to postgres DELETE
+  + grant bk_services to postgres INSERT
+  + grant bk_services to postgres REFERENCES
+  + grant bk_services to postgres SELECT
+  + grant bk_services to postgres TRIGGER
+  + grant bk_services to postgres TRUNCATE
+  + grant bk_services to postgres UPDATE
+  + index bk_appointments_pkey
+  + index bk_appointments_ref_code_key
+  + index bk_appt_pending_idx
+  + index bk_appt_slot_idx
+  + index bk_businesses_pkey
+  + index bk_businesses_slug_key
+  + index bk_hours_pkey
+  + index bk_members_pkey
+  + index bk_members_user_idx
+  + index bk_services_business_id_name_key
+  + index bk_services_id_business_id_key
+  + index bk_services_pkey
+  + policy bk_appointments.bk_apt_delete (DELETE)
+  + policy bk_appointments.bk_apt_select (SELECT)
+  + policy bk_businesses.bk_biz_delete (DELETE)
+  + policy bk_businesses.bk_biz_insert (INSERT)
+  + policy bk_businesses.bk_biz_select (SELECT)
+  + policy bk_businesses.bk_biz_update (UPDATE)
+  + policy bk_hours.bk_hrs_delete (DELETE)
+  + policy bk_hours.bk_hrs_insert (INSERT)
+  + policy bk_hours.bk_hrs_select (SELECT)
+  + policy bk_hours.bk_hrs_update (UPDATE)
+  + policy bk_members.bk_mem_select (SELECT)
+  + policy bk_services.bk_svc_delete (DELETE)
+  + policy bk_services.bk_svc_insert (INSERT)
+  + policy bk_services.bk_svc_select (SELECT)
+  + policy bk_services.bk_svc_update (UPDATE)
+  + table bk_appointments
+  + table bk_businesses
+  + table bk_hours
+  + table bk_members
+  + table bk_services
+
+## 20261209_booking_phase2
+Added objects:
+  + function bk__audit_trg()
+  + function bk__clean1(text)
+  + function bk__diff(jsonb,jsonb)
+  + function bk__erase(uuid,text,text,integer)
+  + function bk__hit(text,integer)
+  + function bk__make_invite(uuid,text,text,integer)
+  + function bk__notify_trg()
+  + function bk__visitor_key(uuid)
+  + function bk_admin_create_business(text,text,text,integer,jsonb,jsonb,text)
+  + function bk_admin_overview()
+  + function bk_anonymize_old(uuid,integer)
+  + function bk_claim_invite(text,text)
+  + function bk_create_invite(uuid,text,text,integer)
+  + function bk_erase_customer(uuid,text)
+  + function bk_housekeeping(integer)
+  + function bk_outbox_claim(integer)
+  + function bk_outbox_mark(uuid,boolean,text)
+  + function bk_outbox_peek(integer)
+  + function bk_remove_staff(uuid,uuid)
+  + function bk_request_appointment(text,text,date,time without time zone,text,text,text,text,boolean)
+  + grant bk_audit_log to authenticated SELECT
+  + grant bk_audit_log to postgres DELETE
+  + grant bk_audit_log to postgres INSERT
+  + grant bk_audit_log to postgres REFERENCES
+  + grant bk_audit_log to postgres SELECT
+  + grant bk_audit_log to postgres TRIGGER
+  + grant bk_audit_log to postgres TRUNCATE
+  + grant bk_audit_log to postgres UPDATE
+  + grant bk_invites to authenticated DELETE
+  + grant bk_invites to postgres DELETE
+  + grant bk_invites to postgres INSERT
+  + grant bk_invites to postgres REFERENCES
+  + grant bk_invites to postgres SELECT
+  + grant bk_invites to postgres TRIGGER
+  + grant bk_invites to postgres TRUNCATE
+  + grant bk_invites to postgres UPDATE
+  + grant bk_outbox to authenticated SELECT
+  + grant bk_outbox to postgres DELETE
+  + grant bk_outbox to postgres INSERT
+  + grant bk_outbox to postgres REFERENCES
+  + grant bk_outbox to postgres SELECT
+  + grant bk_outbox to postgres TRIGGER
+  + grant bk_outbox to postgres TRUNCATE
+  + grant bk_outbox to postgres UPDATE
+  + grant bk_throttle to postgres DELETE
+  + grant bk_throttle to postgres INSERT
+  + grant bk_throttle to postgres REFERENCES
+  + grant bk_throttle to postgres SELECT
+  + grant bk_throttle to postgres TRIGGER
+  + grant bk_throttle to postgres TRUNCATE
+  + grant bk_throttle to postgres UPDATE
+  + index bk_appt_biz_date_idx
+  + index bk_appt_email_idx
+  + index bk_audit_biz_idx
+  + index bk_audit_log_pkey
+  + index bk_invites_code_hash_key
+  + index bk_invites_pkey
+  + index bk_outbox_pending_idx
+  + index bk_outbox_pkey
+  + index bk_throttle_pkey
+  + policy bk_audit_log.bk_audit_select (SELECT)
+  + policy bk_invites.bk_inv_delete (DELETE)
+  + policy bk_invites.bk_inv_select (SELECT)
+  + policy bk_outbox.bk_outbox_select (SELECT)
+  + sequence bk_audit_log_id_seq
+  + table bk_audit_log
+  + table bk_invites
+  + table bk_outbox
+  + table bk_throttle
+
+## Changed or removed by an existing object
+  - 20261209: function public.bk_request_appointment(text,text,date,time without time zone,text,text,text,text) REMOVED and replaced by the 9-argument version (intentional phase-2 replacement; no other existing object changed)

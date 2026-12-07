@@ -79,7 +79,7 @@ with sync_playwright() as p:
     # reschedule
     pg.click('button[data-bk=filter][data-s=approved]');pg.locator('button[data-bk=res][data-id=a3]').click();pg.wait_for_selector('#dlg[open] input[name=d]')
     ok('reschedule dialog shows customer, service and current time','ZZ_TEST Cy' in pg.inner_text('#dlg') and 'Gel manicure' in pg.inner_text('#dlg') and '3:00 PM' in pg.inner_text('#dlg'))
-    pg.fill('#dlg input[name=d]','2030-07-02');pg.dispatch_event('#dlg input[name=d]','change');pg.wait_for_function("document.querySelectorAll('#dlg select option').length>1")
+    pg.fill('#dlg input[name=d]','2030-07-02');pg.dispatch_event('#dlg input[name=d]','change');pg.wait_for_selector('#dlg select option >> nth=1', state='attached')
     sl=[l for l in log(pg) if l.get('rpc')=='bk_available_slots'][-1];ok('reschedule: availability asked for that service/date and excludes this appointment',sl['args']=={'p_business':'lumen-lace','p_date':'2030-07-02','p_service':'Gel manicure','p_exclude':'a3'},sl)
     ok('reschedule: times listed in 12-hour format',pg.eval_on_selector_all('#dlg select option','o=>o.map(x=>x.textContent)')==['Choose a time','9:00 AM','1:00 PM','4:30 PM'])
     pg.evaluate("window.__FAIL='SLOT_UNAVAILABLE'");pg.select_option('#dlg select','13:00:00');pg.click('#dlg form button:not([type=button])');pg.wait_for_timeout(250)

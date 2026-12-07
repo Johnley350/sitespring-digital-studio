@@ -112,7 +112,7 @@ do $$ declare d date := t.c('d')::date; bA text := t.c('A'); bB text := t.c('B')
   perform t.rec('ownerA RESCHEDULE B appointment via RPC = NOT_FOUND', t.err('select public.bk_admin_reschedule('''||idB||''','''||d||''',''15:00'')') like '%NOT_FOUND%');
   perform t.rec('ownerA p_exclude cannot unlock B slot', (select count(*) from public.bk_available_slots('bella-barbers', d, 'Gel manicure', idB::uuid)) = (select count(*) from public.bk_available_slots('bella-barbers', d, 'Gel manicure')));
   perform t.rec('ownerA cannot read existing CRM/finance tables (0 rows) nor write', t.n('select 1 from public.clients')=0 and t.n('select 1 from public.invoices')=0 and t.n('select 1 from public.payments')=0 and t.n('select 1 from public.settings')=0
-                 and t.err('insert into public.clients(data) values (''x'')') like '%row-level security%');
+                 and t.err((select case when exists (select 1 from information_schema.columns where table_schema='public' and table_name='clients' and column_name='data') then 'insert into public.clients(data) values (''x'')' else 'insert into public.clients(full_name,email) values (''x'',''x@x.test'')' end)) like '%row-level security%');
   reset role;
   perform t.rec('B data completely unchanged after all attacks', t.sv('select status||price_text||service_name from public.bk_appointments where id='''||idB||'''') = 'pending$99Gel manicure'
        and t.sv('select count(*)::text from public.bk_services where business_id='''||bB||'''') = '3' and t.sv('select name from public.bk_businesses where id='''||bB||'''') = 'Bella Barbers (test)'
