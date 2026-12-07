@@ -1,7 +1,7 @@
-# Production apply runbook: the two booking migrations
+# Production apply runbook: the booking migrations (two required, one optional)
 
 STATUS: **nothing here has been run against your live Supabase project.** Every step below that touches production needs your explicit "yes" first.
-Order is fixed: `20261208_booking_multitenant.sql`, then `20261209_booking_phase2.sql`. Never the reverse (the database refuses it).
+Order is fixed: `20261208_booking_multitenant.sql`, then `20261209_booking_phase2.sql`, and only later (optional, deposits) `20261210_booking_payments.sql`. Never the reverse (the database refuses it).
 
 ## What these migrations are (reviewed)
 | | 20261208 (phase 1) | 20261209 (phase 2) |
@@ -22,7 +22,8 @@ Proven only on a **scratch PostgreSQL 16** with a mock of Supabase's roles: 274 
 2. **Plan and backups.** Dashboard, Database, Backups. Per Supabase's backup documentation: Pro, Team and Enterprise projects get daily backups automatically (7, 14 and up to 30 days of history); the page does not say Free projects get automatic backups and recommends exporting regularly instead. Point-in-time recovery is a paid add-on (listed there at about $100 a month for 7 days). **Do not enable or buy anything without telling me.** Write down which plan you are on. This decides step 3.
 3. **Take a backup you can restore from, whichever plan you are on.**
    - Always: sign in to the Founder dashboard, Backup, download the JSON (your CRM, invoices, payments). This does not include Auth users.
-   - Better, from a computer with the Supabase CLI installed: `supabase db dump --db-url "<connection string from Dashboard > Connect>" -f before_booking.sql` (and again with `--data-only -f before_booking_data.sql`). Keep both files privately. The connection string contains your database password: never paste it into chat.
+   - **Best and tested: `scripts/backup_db.sh`** (needs `pg_dump`/`pg_restore`/`psql` on your computer). In your own terminal run `export BK_DB_URL='<connection string from Dashboard > Connect>'` (never paste it into chat), then `bash scripts/backup_db.sh ./db-backups`. It only READS, writes a private dump, saves row counts, and, if you also set `BK_VERIFY_URL` to a throwaway **local** database, restores the dump there and compares every table's row count (it refuses any non-local target). Tested on a scratch server with the full booking schema: 8/8 checks. A backup you have not restored is not proven: do the restore check at least once before step 6.
+   - Alternative, from a computer with the Supabase CLI installed: `supabase db dump --db-url "<connection string from Dashboard > Connect>" -f before_booking.sql` (and again with `--data-only -f before_booking_data.sql`). Keep both files privately. The connection string contains your database password: never paste it into chat.
    - On Pro: also note the time of the latest daily backup in Dashboard, Database, Backups.
 4. **Read-only pre-flight** (paste into the SQL editor; changes nothing):
 ```sql
@@ -40,6 +41,9 @@ select to_regprocedure('public.is_admin()')        as is_admin_exists,
 7. **Phase 2.** Same, with `20261209_booking_phase2.sql`.
 8. **Verify.** Paste `supabase/verify/post_apply_checks.sql` (read-only). All 10 rows must show `ok = true`. Then re-run the step 4 counts: clients and invoices must equal the saved numbers. Then Dashboard, Advisors, Security Advisor: send me what it lists (I will triage; some notes about functions callable by `anon` are intentional: only the three public booking functions).
 9. **Live isolation test** (throwaway data only): I prepare the script, you approve running it, and it removes its own data. It creates two test businesses and two test accounts, and confirms A cannot see B. Needs sign-ups to be handled first (Supabase security checklist, section B).
+
+## Optional third migration: booking deposits (`20261210_booking_payments.sql`)
+Do this ONLY after steps 6 to 9 passed and you decided to take deposits. It adds payment tables and functions, changes no CRM/invoice/PayPal-invoice object, and leaves deposits OFF for every business. Procedure: backup again (step 3), paste and run the file once, then run `supabase/verify/post_apply_checks_payments.sql` (12 checks, all must be `ok = true`; **use this file instead of `post_apply_checks.sql` after this migration**, because the original expects the nine tables of the pre-payments state). Rollback: `supabase/rollback/20261210_booking_payments_down.sql` (deletes payment records: export first). Then follow `PAYPAL_BOOKING_PAYMENTS.md`; no customer can pay until you deploy the function, add PayPal secrets and switch deposits on for a business.
 
 ## If something goes wrong
 | Situation | Action | Data impact |

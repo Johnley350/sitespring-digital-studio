@@ -17,7 +17,7 @@ function world(rows, { used = 0, failOn = [] } = {}) {
 test('sends each queued message once and marks it sent', async () => {
   const w = world([row(1), row(2)]); const r = await runBatch(w);
   assert.deepEqual([r.claimed, r.sent, r.failed], [2, 2, 0]); assert.deepEqual(w.marks.map((m) => [m.id, m.ok]), [[1, true], [2, true]]);
-  assert.deepEqual(w.sent[0], { to: 'c1@example.test', subject: 'Subject 1', text: 'Body 1' });
+  assert.deepEqual(w.sent[0], { id: 1, to: 'c1@example.test', subject: 'Subject 1', text: 'Body 1' });   // the queue row id is passed on (used as the provider's idempotency key)
 });
 test('one failure is recorded and does not stop the rest', async () => {
   const w = world([row(1), row(2), row(3)], { failOn: ['c2@example.test'] }); const r = await runBatch(w);
@@ -64,4 +64,27 @@ test('dry run refuses to run without a read-only peek', async () => {
   const w = world([row(1)]); delete w.peek;
   await assert.rejects(() => runBatch({ ...w, dryRun: true }), /peek/);
   assert.equal(w.claims.length, 0);
+});
+
+// ---- added in launch completion: Resend idempotency key, and the one-message live-check script (tested here with a fake HTTP client) ----
+import { resendSender as _rs, brevoSender as _bs, runBatch as _rb } from '../supabase/functions/bk-send-notifications/core.mjs';
+import { run as liveRun } from './email_provider_live.mjs';
+test('Resend: the queue row id travels as an Idempotency-Key so a retry cannot send twice; Brevo request shape unchanged', async () => {
+  const calls = []; const f = async (u, i) => { calls.push({ u, i }); return { ok: true, status: 200 }; };
+  await _rs({ apiKey: 'k', from: 'a@b.test', fetchFn: f })({ id: 'row-1', to: 'c@d.test', subject: 's', text: 't' });
+  assert.equal(calls[0].i.headers['Idempotency-Key'], 'bk-outbox-row-1'); assert.equal(calls[0].u, 'https://api.resend.com/emails');
+  await _bs({ apiKey: 'k', fromEmail: 'a@b.test', fromName: 'N', fetchFn: f })({ id: 'row-1', to: 'c@d.test', subject: 's', text: 't' });
+  assert.equal(calls[1].u, 'https://api.brevo.com/v3/smtp/email'); assert.ok(!('Idempotency-Key' in calls[1].i.headers)); assert.equal(JSON.parse(calls[1].i.body).textContent, 't');
+  const seen = []; await _rb({ claim: async () => [{ id: 'r9', to_email: 'x@y.test', subject: 's', body: 'b' }], mark: async () => {}, sentLast24h: async () => 0, send: async (m) => { seen.push(m.id); } }); assert.deepEqual(seen, ['r9']);
+});
+test('live email script: sends nothing without --send; one message with it; honest about acceptance; never prints the key', async () => {
+  const calls = []; const f = async (u, i) => { calls.push({ u, i }); return { ok: true, status: 200 }; }; const lines = [];
+  const env = { BK_EMAIL_PROVIDER: 'resend', BK_EMAIL_API_KEY: 'KEY-SECRET-123', BK_EMAIL_FROM: 'Bookings <b@d.test>' };
+  assert.equal(await liveRun({ env, argv: ['me@mail.test'], fetchFn: f, log: (l) => lines.push(l) }), true); assert.equal(calls.length, 0); assert.ok(lines.some((l) => /DRY RUN/.test(l)));
+  assert.equal(await liveRun({ env, argv: ['me@mail.test', '--send'], fetchFn: f, log: (l) => lines.push(l) }), true); assert.equal(calls.length, 1);
+  assert.deepEqual(JSON.parse(calls[0].i.body).to, ['me@mail.test']); assert.ok(lines.some((l) => /not delivery/.test(l))); assert.ok(!lines.join('\n').includes('KEY-SECRET-123'));
+  assert.equal(await liveRun({ env: {}, argv: ['me@mail.test', '--send'], fetchFn: f, log: (l) => lines.push(l) }), false);
+  assert.equal(await liveRun({ env, argv: ['not-an-address', '--send'], fetchFn: f, log: (l) => lines.push(l) }), false);
+  assert.equal(await liveRun({ env, argv: ['a@b.test', '--send'], fetchFn: async () => ({ ok: false, status: 403 }), log: (l) => lines.push(l) }), false);
+  assert.equal(calls.length, 1, 'refusals and bad input sent nothing more');
 });

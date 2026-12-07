@@ -3,7 +3,7 @@
    and load supabase-config.js, then this file. The widget talks ONLY to three public database functions, each scoped to
    the business slug. It never reads tables and holds no secrets (public project URL + public anon key only).
    A confirmation is shown ONLY when the server returns a reference code; otherwise the visitor is told nothing was submitted. */
-(function(){'use strict';function safeUrl(u){return/^https:\/\/[^\s]{4,300}$/.test(String(u||''))?String(u):'#'}
+(function(){'use strict';var SRC=(document.currentScript&&document.currentScript.src)||'';function safeUrl(u){return/^https:\/\/[^\s]{4,300}$/.test(String(u||''))?String(u):'#'}
 /* Drop-in mode: <div data-bk-widget="client-slug"></div> builds the whole form itself (no markup to copy). Existing <form data-bk-business> markup still works. */
 (function(){var h=document.querySelector('div[data-bk-widget]');if(!h||document.querySelector('form[data-bk-business]'))return;
  var slug=h.getAttribute('data-bk-widget');h.innerHTML='<form data-bk-business novalidate autocomplete="on" aria-label="Request an appointment">'
@@ -18,7 +18,7 @@
  +'<button type="submit" id="submit">Request appointment</button><div class="status" id="result" role="status" aria-live="polite" hidden></div></form>';
  h.firstChild.setAttribute('data-bk-business',slug);if(h.hasAttribute('data-bk-demo'))h.firstChild.setAttribute('data-bk-demo','')})();
 var f=document.querySelector('form[data-bk-business]');if(!f)return;
-var biz=f.getAttribute('data-bk-business'),demo=f.hasAttribute('data-bk-demo'),cfg=window.SITESPRING_SUPABASE_CONFIG||{};
+var biz=f.getAttribute('data-bk-business'),demo=f.hasAttribute('data-bk-demo'),cfg=window.SITESPRING_SUPABASE_CONFIG||{},dep={};
 var $=function(s){return f.querySelector(s)},res=$('#result'),slots=$('#slots'),sub=$('#submit'),svc=f.elements.service,dt=f.elements.date,tok=0,slotOK=false,cat=null,tz=null;
 var MSG={INVALID_NAME:'Please enter your full name.',INVALID_EMAIL:'Please enter a valid email address.',INVALID_PHONE:'Please enter a valid phone number.',INVALID_SERVICE:'Please choose a service.',INVALID_NOTES:'Notes are too long (500 characters maximum).',INVALID_SLOT:'Please choose an available time.',
  SLOT_UNAVAILABLE:'Sorry, that time is no longer available. Please choose another time.',TOO_MANY_REQUESTS:'You already have several pending requests. Please wait for a reply.',BOOKING_BUSY:'Booking requests are temporarily paused. Please try again later or call us.',
@@ -56,9 +56,17 @@ function init(){
  rpc('bk_public_catalog',{p_business:biz}).then(function(c){
   if(!c||!c.business||!c.business.enabled||!Array.isArray(c.services)||!c.services.length)return unavailable();
   cat=c;tz=c.business.timezone;setRange();consentUI();
+  /* Services that need a deposit are labelled before the customer chooses. Older databases without payments answer 404: then there are none. */
+  return rpc('bk_deposit_info',{p_business:biz}).then(function(d){return d&&typeof d==='object'&&!Array.isArray(d)?d:{}},function(){return{}}).then(function(d){dep=d;
   if(svc.options.length<=1&&c.services.length){var og={};c.services.forEach(function(s){var g=og[s.category];if(!g){g=og[s.category]=document.createElement('optgroup');g.label=s.category;svc.appendChild(g)}
-    var o=document.createElement('option');o.value=s.name;o.textContent=s.name+' ('+s.price+')';g.appendChild(o)})}
+    var o=document.createElement('option');o.value=s.name;o.textContent=s.name+' ('+s.price+(Number.isInteger(dep[s.name])?', $'+(dep[s.name]/100).toFixed(2)+' deposit':'')+')';g.appendChild(o)})}})
  }).catch(unavailable)}
+/* Deposit: the page only LINKS to SiteSpring's payment page with a private token the database gave this customer. The amount is never taken from here. */
+function offerDeposit(x,r,email){var cents=dep[r.service];if(!Number.isInteger(cents))return;var amt='$'+(cents/100).toFixed(2),p=document.createElement('p');p.textContent='A deposit of '+amt+' is required for this request. Requests whose deposit is not paid are released after a short time.';x.appendChild(p);
+ var page='';try{page=new URL('book-pay.html',SRC||undefined).href}catch(e){}if(!page&&cfg.payPage)page=cfg.payPage;
+ rpc('bk_pay_token',{p_ref:r.ref_code,p_email:email}).then(function(tk){var q=document.createElement('p');
+  if(typeof tk==='string'&&/^[0-9a-f]{64}$/.test(tk)&&/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:\/])/.test(page)){var a=document.createElement('a');a.href=page+'?t='+tk;a.className='bk-pay';a.style.cssText='display:inline-block;padding:.7rem 1rem;border-radius:8px;background:#0b5fff;color:#fff;font-weight:600;text-decoration:none;min-height:44px';a.textContent='Pay '+amt+' deposit with PayPal';q.appendChild(a)}
+  else q.textContent='We could not open the payment page. Please contact '+(r.business||'the business')+' to pay your deposit.';x.appendChild(q)},function(){var q=document.createElement('p');q.textContent='We could not open the payment page. Please contact '+(r.business||'the business')+' to pay your deposit.';x.appendChild(q)})}
 function loadSlots(){
  setErr('time','');var s=svc.value,d=dt.value;slotOK=false;
  if(!s||!d)return note('Choose a service and a date to see open times.');
@@ -92,7 +100,7 @@ f.addEventListener('submit',function(e){e.preventDefault();if(sub.disabled)retur
   if(!r||!r.ref_code)throw{code:'BAD_RESPONSE'};
   show('ok',function(x){line(x,'Request received: your appointment is NOT confirmed yet.',true);line(x,r.service+' on '+fdate(r.date)+' at '+fmt(r.time)+' ('+r.duration_min+' min, '+r.price+').');
    var p=line(x,'Reference: ');var s=document.createElement('span');s.className='ref';s.textContent=r.ref_code;p.appendChild(s);
-   line(x,demo?'Status: pending. In this demo the request appears in the SiteSpring demo dashboard for approval; no email or text message is sent, and no real business will act on it.':'Status: pending. '+(r.business||'The business')+' will review your request and contact you to confirm. Keep your reference number.')});
+   line(x,demo?'Status: pending. In this demo the request appears in the SiteSpring demo dashboard for approval; no email or text message is sent, and no real business will act on it.':'Status: pending. '+(r.business||'The business')+' will review your request and contact you to confirm. Keep your reference number.');if(!demo)offerDeposit(x,r,args.p_email)});
   f.reset();Object.keys(rules).forEach(function(k){f.elements[k].removeAttribute('aria-invalid')});note('Choose a service and a date to see open times.');slotOK=false;
  }).catch(function(er){var c=er&&er.code,m=MSG[c];
   if(!m)m=c==='NETWORK'||c==='BAD_RESPONSE'?'We could not confirm that your request was received. Please try again or call us before assuming it went through.':'Online booking is not available right now. Nothing was submitted. Please call us instead.';

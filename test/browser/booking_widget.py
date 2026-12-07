@@ -61,7 +61,7 @@ with sync_playwright() as p:
     ok('booking select = database seed list (names and prices identical)',sorted((v,re.search(r'\(([^)]*)\)$',t).group(1)) for v,t in labels)==sorted((n.replace("''","'"),pr) for _,n,pr,_ in seed),(labels[:2],seed[:2]))
     page_items=pg.eval_on_selector_all('.item','els=>els.map(e=>[e.querySelector("h3").textContent,e.querySelector(".price").textContent])')
     ok('price list on the page = database seed list',sorted(tuple(x) for x in page_items)==sorted((n.replace("''","'"),pr) for _,n,pr,_ in seed))
-    ok('page load makes only the public catalog call (no personal data, no tables)',[x[0] for x in pg.m.calls]==['bk_public_catalog'] and pg.m.calls[0][1]=={'p_business':'lumen-lace'},pg.m.calls)
+    ok('page load makes only the two public read calls (catalog + deposit labels), each with just the business name (no personal data, no tables)',[x[0] for x in pg.m.calls]==['bk_public_catalog','bk_deposit_info'] and all(x[1]=={'p_business':'lumen-lace'} for x in pg.m.calls),pg.m.calls)
     ok('date input min=today, max=today+60',pg.get_attribute('[name=date]','min')==today.isoformat() and pg.get_attribute('[name=date]','max')==(today+datetime.timedelta(days=60)).isoformat())
     # availability
     pick(pg); c=[x for x in pg.m.calls if x[0]=='bk_available_slots']

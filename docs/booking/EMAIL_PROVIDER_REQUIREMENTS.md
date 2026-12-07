@@ -34,6 +34,13 @@ Never describe a message to a client as "sent" or "delivered". The product has n
 5. Break it on purpose (wrong API key): the row must show **failed (reason)** and retry, and must not show "handed to email service".
 6. Only then enable one real client. Check Activity daily for a week.
 
+## Added in the launch-completion phase
+- **No duplicate sends on retry (Resend):** each message is sent with an `Idempotency-Key` of `bk-outbox-<id>`, so if the function times out after Resend accepted a message, the retry will not email the customer twice. Tested against the fake provider. Brevo has no equivalent header in our integration, so a rare duplicate is possible there; this is the main reason to prefer Resend.
+- **One-message live check (you run it, on your computer):** `BK_EMAIL_PROVIDER=resend BK_EMAIL_API_KEY=... BK_EMAIL_FROM=... node test/email_provider_live.mjs --send you@your-own-address.example` sends exactly ONE test message to the address you give (your own). Without `--send` it only validates configuration and sends nothing. Never run it with a customer's address. The key is read from your environment and never printed.
+- **Free-plan allowances are not stated here:** I could not verify current provider limits; check the provider's pricing page. The function's daily cap (`BK_EMAIL_DAILY_CAP`, default 90) is a safety limit, not a provider guarantee.
+- **Secrets (names only):** `BK_EMAIL_PROVIDER`, `BK_EMAIL_API_KEY`, `BK_EMAIL_FROM`, `BK_CRON_SECRET`. You enter the values in Supabase, Edge Functions, Secrets.
+- **Not verified:** a real Resend/Brevo call has never been made. Tests prove our request shape and error handling against a stand-in only.
+
 ## Limits you should tell clients
 - A flood of fake requests could email strangers "we received your request"; the caps (3 pending per email per business, 6 per visitor per hour, 60 per business per hour, 90 emails a day) limit this but do not prevent it. Customer email addresses are not verified.
 - The platform does not send marketing mail and has no unsubscribe flow; messages are transactional about the customer's own request.

@@ -50,8 +50,12 @@ Then: `git add vendor admin.html index.html portal.html`, commit, `git push orig
 | New: `book.html/js/css`, `portal.html/js/css`, `booking-*.js/css`, `scripts/`, `supabase/migrations|rollback|verify|functions|templates`, `test/`, `docs/booking/` | Nothing runs on the live site until these pages are opened; SQL and the email function are only files |
 Do it as a **pull request** (not a direct push) so GitHub shows you the same diff: `salon-booking` into `main`, review "Files changed", then merge.
 
+## 2b. Added since that list was written (launch-completion phase)
+New live-site files if merged: `book-pay.html` (customer deposit page; inert until `pay-config.js` `bookingApiBase` is set), `legal/` (generator input examples only; no live pages until a business is approved), `pay-config.js` (empty config), `portal.html` (loads pay-config.js), `booking-widget.js` (second public read call `bk_deposit_info`; older databases answer 404 and the widget copes), `booking-admin.js` (payment labels, refund button). Everything else is SQL/functions/scripts/tests/docs. Gate additions: if you will NOT take deposits yet, migration `20261210` and `bk-payments` need not be applied or deployed; the widget and pages work without them.
+
 ## 3. Deployment and smoke test (after the merge)
-1. GitHub, Settings, Pages: confirm the source is `main` and watch the deployment finish (about a minute). Hard-refresh to avoid a cached copy.
+0. **Automated, read-only:** `bash scripts/smoke_test.sh https://johnley350.github.io/sitespring-digital-studio --expect-vendored` (also tested against a local server inside `test/run_all.sh`). It GETs every page, checks CSPs, `noindex` on the pay page, no secret-looking text, vendored library served and no jsDelivr. It changes nothing.
+1. GitHub, Settings, Pages (I cannot check this: the GitHub CLI here is not signed in): confirm the source is `main` and watch the deployment finish (about a minute). Hard-refresh to avoid a cached copy.
 2. Open `/` (public site): inquiry form still loads. Open `/admin.html`: sign in, CRM intact, Businesses and Bookings appear.
 3. Founder, Businesses, **New business**: create `ZZ_TEST Salon` with a privacy link you control (an https page that says "test"). Copy the owner code.
 4. Open `/book.html?b=<its web name>`: book a `ZZ_TEST` appointment, then approve it in the portal, then use Privacy tools to erase it. Then delete or pause the test business.

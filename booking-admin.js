@@ -31,6 +31,28 @@ function mount(root,o){bkAutoLabel(root);
   if(a.error){S.ok=false;S.msg=a.error.message;return paint()}
   S.biz=b.data;S.rows=a.data;S.cut=a.data.length>=LIMIT;S.ok=true;if(S.b!=='all'&&!S.biz.some(function(x){return x.id===S.b}))S.b='all';if(S.biz.length===1)S.b=S.biz[0].id;
   if(o.onData)o.onData(S.rows);paint()}
+ /* Deposit status shown next to the service. The wording is the database's payment status: it never says "paid" unless the server verified the payment with PayPal. */
+ function usd(c){return'$'+(Number(c||0)/100).toFixed(2)}
+ function payTag(x){var m={awaiting:'awaiting payment',paid:'paid',partially_refunded:'partly refunded',refunded:'refunded',needs_review:'NEEDS REVIEW: a payment arrived that was not recorded as this deposit. Check PayPal.'}[x.payment_status];
+  return m?'<br><small class="paytag" data-pay="'+esc(x.payment_status)+'">Deposit '+esc(usd(x.deposit_cents))+': '+esc(m)+'</small>':''}
+ async function refund(id){var x=S.rows.filter(function(y){return y.id===id})[0];if(!x)return;
+  var api=((window.SITESPRING_PAYMENTS_CONFIG||{}).bookingApiBase||'').replace(/\/$/,'');
+  if(!api)return toast('Online refunds are not set up yet. Refund the payment inside PayPal instead.');
+  var p=await sb.from('bk_payments').select('id,status,amount_cents,refunded_cents,created_at').eq('appointment_id',id).in('status',['completed','partially_refunded','needs_review']).order('created_at');
+  var list=(p.data||[]).filter(function(r){return r.amount_cents-r.refunded_cents>0});
+  if(p.error||!list.length)return toast('No payment with money left to refund was found.');
+  var pay=list[0],left=pay.amount_cents-pay.refunded_cents;
+  var a=prompt('Refund how many dollars to '+x.customer_name+'? Leave empty to refund everything left ('+usd(left)+').'+(list.length>1?' This booking has '+list.length+' payments; this refunds the first ('+pay.status+'). Repeat for the others.':''),'');
+  if(a===null)return;a=a.trim();var cents=null;
+  if(a){if(!/^\d{1,4}(\.\d{1,2})?$/.test(a))return toast('Enter an amount like 5 or 5.50.');cents=Math.round(parseFloat(a)*100);if(cents<1||cents>left)return toast('That is more than is left to refund ('+usd(left)+').')}
+  if(!confirm('Refund '+usd(cents===null?left:cents)+' to '+x.customer_name+' through PayPal? This cannot be undone here.'))return;
+  var ses=await sb.auth.getSession(),jwt=ses&&ses.data&&ses.data.session&&ses.data.session.access_token;if(!jwt)return toast('Please sign in again.');
+  var RM={FORBIDDEN:'You do not have access to refund this.',REFUND_EXCEEDS:'That is more than is left to refund.',NOT_REFUNDABLE:'This payment cannot be refunded (already fully refunded?).',PAYPAL_REFUSED:'PayPal refused the refund. Check it inside PayPal.',ALREADY_REFUNDED_AT_PAYPAL:'PayPal says it is already fully refunded.',UNAUTHENTICATED:'Please sign in again.',NOT_CONFIGURED:'Online refunds are not set up yet.',LIVE_NOT_APPROVED:'Online refunds are not set up yet.'};
+  try{var r=await fetch(api+'/refund',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+jwt},body:JSON.stringify(cents===null?{paymentId:pay.id}:{paymentId:pay.id,amountCents:cents})});
+   var b=await r.json().catch(function(){return{}});
+   if(!r.ok)return toast(RM[b.error]||'The refund did not go through. Nothing was changed. Check PayPal before trying again.');
+   toast('Refunded '+usd(cents===null?left:cents)+' through PayPal')}catch(e){toast('Could not reach the payment service. Check PayPal before trying again.')}
+  await load()}
  function name(id){var x=S.biz.filter(function(y){return y.id===id})[0];return x?x.name:''}
  function paint(){
   if(S.ok===null){root.innerHTML='<div class="card">Loading...</div>';return}
@@ -48,8 +70,8 @@ function mount(root,o){bkAutoLabel(root);
   h+='<div class="card">'+['all'].concat(ST).map(function(s){return'<button class="g'+(S.f===s?' on':'')+'" data-bk="filter" data-s="'+s+'">'+s+' ('+(s==='all'?a.length:cnt(s))+')</button>'}).join(' ')+'</div>';
   h+='<div class="card wrap"><table><tr class="hd"><th>ref</th>'+(multi?'<th>business</th>':'')+'<th>when</th><th>service</th><th>customer</th><th>status</th><th>notes</th><th></th></tr>';
   h+=rows.length?rows.map(function(x){var open=x.status==='pending'||x.status==='approved'||x.status==='rescheduled',live=x.status==='approved'||x.status==='rescheduled';
-   return'<tr><td>'+esc(x.ref_code)+'</td>'+(multi?'<td>'+esc(name(x.business_id))+'</td>':'')+'<td>'+esc(x.appt_date)+' '+esc(t12(x.start_time))+(x.orig_date?'<br><small>moved from '+esc(x.orig_date)+' '+esc(t12(x.orig_time))+'</small>':'')+'</td><td>'+esc(x.service_name)+'<br><small>'+esc(x.price_text)+' &middot; '+esc(x.duration_min)+' min</small></td><td>'+esc(x.customer_name)+'<br><small>'+esc(x.customer_phone)+'<br>'+esc(x.customer_email)+'</small></td><td><span class="tag">'+esc(x.status)+'</span>'+(x.status_changed_by&&x.status!=='pending'?'<br><small>changed by '+(x.status_changed_by===o.userId?'you':'another account')+'</small>':'')+'</td><td>'+esc(x.notes||'')+(x.admin_note?'<br><small>Note: '+esc(x.admin_note)+'</small>':'')+'</td><td><div class="acts">'+
-    (x.status==='pending'?btn(x.id,'approved','Approve')+btn(x.id,'rejected','Reject',1):'')+(open?'<button class="g" data-bk="res" data-id="'+esc(x.id)+'">Reschedule</button>':'')+(live?btn(x.id,'completed','Complete')+btn(x.id,'cancelled','Cancel',1):'')+(x.status==='pending'?btn(x.id,'cancelled','Cancel',1):'')+'</div></td></tr>'}).join('')
+   return'<tr><td>'+esc(x.ref_code)+'</td>'+(multi?'<td>'+esc(name(x.business_id))+'</td>':'')+'<td>'+esc(x.appt_date)+' '+esc(t12(x.start_time))+(x.orig_date?'<br><small>moved from '+esc(x.orig_date)+' '+esc(t12(x.orig_time))+'</small>':'')+'</td><td>'+esc(x.service_name)+'<br><small>'+esc(x.price_text)+' &middot; '+esc(x.duration_min)+' min</small>'+payTag(x)+'</td><td>'+esc(x.customer_name)+'<br><small>'+esc(x.customer_phone)+'<br>'+esc(x.customer_email)+'</small></td><td><span class="tag">'+esc(x.status)+'</span>'+(x.status_changed_by&&x.status!=='pending'?'<br><small>changed by '+(x.status_changed_by===o.userId?'you':'another account')+'</small>':'')+'</td><td>'+esc(x.notes||'')+(x.admin_note?'<br><small>Note: '+esc(x.admin_note)+'</small>':'')+'</td><td><div class="acts">'+
+    (x.status==='pending'?btn(x.id,'approved','Approve')+btn(x.id,'rejected','Reject',1):'')+(open?'<button class="g" data-bk="res" data-id="'+esc(x.id)+'">Reschedule</button>':'')+(live?btn(x.id,'completed','Complete')+btn(x.id,'cancelled','Cancel',1):'')+(x.status==='pending'?btn(x.id,'cancelled','Cancel',1):'')+(canOwn(x.business_id)&&['paid','partially_refunded','needs_review'].indexOf(x.payment_status)>=0?'<button class="g d" data-bk="refund" data-id="'+esc(x.id)+'">Refund deposit</button>':'')+'</div></td></tr>'}).join('')
    :'<tr><td colspan="'+(multi?8:7)+'" class="mu">No '+(S.f==='all'?'':esc(S.f)+' ')+'requests.</td></tr>';
   root.innerHTML=h+'</table></div>'}
  async function setStatus(id,st){var x=S.rows.filter(function(y){return y.id===id})[0];if(!x)return;
@@ -74,7 +96,7 @@ function mount(root,o){bkAutoLabel(root);
   var r=await sb.from('bk_businesses').update({booking_enabled:on}).eq('id',id).select('id');
   if(r.error||!r.data||!r.data.length)return toast('Could not change booking setting.');toast('Online booking '+(on?'ON':'OFF'));await load()}
  root.addEventListener('click',function(e){var b=e.target.closest('[data-bk]');if(!b)return;var k=b.dataset.bk;
-  if(k==='set')setStatus(b.dataset.id,b.dataset.s);else if(k==='res')resched(b.dataset.id);else if(k==='filter'){S.f=b.dataset.s;paint()}else if(k==='toggle')toggle(b.dataset.id)});
+  if(k==='set')setStatus(b.dataset.id,b.dataset.s);else if(k==='res')resched(b.dataset.id);else if(k==='filter'){S.f=b.dataset.s;paint()}else if(k==='toggle')toggle(b.dataset.id);else if(k==='refund')refund(b.dataset.id)});
  root.addEventListener('change',function(e){if(e.target.dataset&&e.target.dataset.bk==='biz'){S.b=e.target.value;paint()}else if(e.target.dataset&&e.target.dataset.bk==='win'){S.win=+e.target.value;S.ok=null;paint();load()}});
  paint();load();return{reload:load}}
 window.BKAdmin={mount:mount,kpis:kpis,t12:t12};

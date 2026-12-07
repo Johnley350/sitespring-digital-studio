@@ -4,9 +4,10 @@
 const ADDR = /^[^@\s,;<>"']+@[^@\s,;<>"']+\.[^@\s,;<>"']{2,}$/;
 
 export function resendSender({ apiKey, from, fetchFn = fetch }) {
-  return async ({ to, subject, text }) => {
+  return async ({ id, to, subject, text }) => {
+    // Idempotency-Key (Resend keeps it 24 hours): if the message was accepted but our "sent" mark was lost, a retry of the SAME queue row is not sent twice.
     const r = await fetchFn('https://api.resend.com/emails', {
-      method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', ...(id ? { 'Idempotency-Key': 'bk-outbox-' + String(id).slice(0, 200) } : {}) },
       body: JSON.stringify({ from, to: [to], subject, text }) });
     if (!r.ok) throw new Error(`resend ${r.status}`);
   };
@@ -37,7 +38,7 @@ export async function runBatch({ claim, peek, mark, send, sentLast24h, dryRun = 
   for (const m of rows) {
     if (room === 0) { out.capped = true; break; }
     if (typeof m.to_email !== 'string' || !ADDR.test(m.to_email) || /[\r\n]/.test(m.subject || '')) { await mark(m.id, false, 'invalid message'); out.failed++; continue; }
-    try { await send({ to: m.to_email, subject: m.subject, text: m.body }); await mark(m.id, true); out.sent++; room--; }
+    try { await send({ id: m.id, to: m.to_email, subject: m.subject, text: m.body }); await mark(m.id, true); out.sent++; room--; }
     catch (e) { await mark(m.id, false, String((e && e.message) || e).slice(0, 200)); out.failed++; }
   }
   return out;
