@@ -155,6 +155,7 @@ c.auth.mfa={state:{aal:window.__AAL||'aal1',next:window.__NEXT||'aal1',factors:w
     ok('2FA screens: no page errors',not pg.errs,pg.errs)
     # mobile
     pg=new(PU,fx([BA],[dict(business_id='bizA',user_id='me-id',role='owner',label=None)]),w=390);manage(pg)
+    ok('390px: every table cell carries its column name (cards on a phone are unreadable without it)',pg.evaluate("(()=>{const c=[...document.querySelectorAll('.wrap tr:not(.hd) td:not([colspan])')];return c.length>0&&c.every(td=>td.dataset.label!==undefined)&&c.filter(td=>td.dataset.label==='').length<=c.length/3})()"))
     ok('390px: management screen has no horizontal page overflow',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
     br.close()
 print(sum(res),'/',len(res))

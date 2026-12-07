@@ -20,3 +20,6 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);colo
 .m-f1{flex:1;min-width:120px}.m-f2{flex:2;min-width:200px}.m-big{font-size:18px}.m-mb{margin-bottom:10px}.m-mt{margin-top:8px}.m-m0{margin:0}.m-lab{margin:0;color:inherit;font-size:inherit}
 .m-pre{white-space:pre-wrap;background:var(--bg);padding:10px;border-radius:8px;border:1px solid var(--bd)}.m-w130{width:130px}.m-w140{width:140px}.m-w64{width:64px}.m-w80{width:80px}.m-w90{width:90px}input.m-auto{width:auto}
 .m-warn{color:#8a5a00;font-weight:600}
+
+/* phone: table rows become cards with column names (labels set by booking-admin.js / booking-manage.js) */
+@media(max-width:700px){.wrap td{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;text-align:right;overflow-wrap:anywhere}.wrap td::before{content:attr(data-label);color:var(--mu);font-size:12px;text-transform:uppercase;text-align:left;flex:0 0 34%}.wrap td[data-label=""]::before,.wrap td[colspan]::before{content:none}.wrap td[data-label=""]{flex-wrap:wrap;justify-content:flex-start;text-align:left}.wrap td .row{justify-content:flex-start}}

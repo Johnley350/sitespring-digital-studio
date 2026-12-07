@@ -85,6 +85,7 @@ with sync_playwright() as p:
     ok('no direct table writes to bk_appointments (RPC only)',not [l for l in log(pg) if l.get('table')=='bk_appointments' and l.get('op') in ('insert','update','delete','upsert')])
     ok('no page errors',not pg.errs,pg.errs)
     pg=new(True,390);go(pg,'bookings');pg.click('button[data-bk=filter][data-s=all]');ok('mobile 390: bookings view does not overflow horizontally',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    ok('390px: every table cell carries its column name (cards on a phone are unreadable without it)',pg.evaluate("(()=>{const c=[...document.querySelectorAll('.wrap tr:not(.hd) td:not([colspan])')];return c.length>0&&c.every(td=>td.dataset.label!==undefined)&&c.filter(td=>td.dataset.label==='').length<=c.length/3})()"))
     pg=new();go(pg,'bookings')
     L=[c for c in log(pg) if c.get('table')=='bk_appointments' and ('or' in c or 'limit' in c)]
     ok('scale: bookings are loaded as a bounded window (recent + pending), newest first, with an explicit 1000-row limit',any('status.eq.pending' in str(c.get('or')) for c in L) and any(c.get('limit')==1000 for c in L),L)

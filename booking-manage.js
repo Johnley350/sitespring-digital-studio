@@ -20,7 +20,10 @@ var ACTION={'service.created':'Added a service','service.updated':'Changed a ser
  'privacy.erase_customer':'Erased a customer’s personal data','privacy.anonymize_old':'Erased personal data from old appointments'};
 function detail(d){if(!d)return'';var o=[];Object.keys(d).forEach(function(k){var v=d[k];if(v&&typeof v==='object'&&'to' in v)o.push(k+': '+(v.from==null?'(none)':v.from)+' → '+(v.to==null?'(none)':v.to));else if(v!=null&&typeof v!=='object'&&k!=='user_id')o.push(k+': '+v)});return o.slice(0,6).join(' · ')}
 
-function mount(root,o){
+/* Phone layout turns table rows into cards; each cell needs its column name from the header row, or the numbers mean nothing. */
+function bkLabelTables(r){r.querySelectorAll('table').forEach(function(t){var hs=[].map.call(t.querySelectorAll('th'),function(h){return h.textContent.trim()});[].forEach.call(t.querySelectorAll('tr'),function(tr){if(tr.querySelector('th')){tr.classList.add('hd');return}[].forEach.call(tr.children,function(td,i){if(!td.hasAttribute('colspan'))td.setAttribute('data-label',hs[i]||'')})})})}
+function bkAutoLabel(r){bkLabelTables(r);try{new MutationObserver(function(){bkLabelTables(r)}).observe(r,{childList:true,subtree:true})}catch(e){}}
+function mount(root,o){bkAutoLabel(root);
  var sb=o.sb,toast=o.toast||function(){},S={biz:[],mem:{},sel:null,tab:'services',data:{},ok:null,msg:'',invite:null,emails:{},view:o.founder?'overview':'business',ov:[]};
  function me(){return o.userId}
  function role(id){return S.mem[id]||(o.founder?'founder':'')}

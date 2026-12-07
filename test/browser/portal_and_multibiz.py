@@ -77,6 +77,7 @@ with sync_playwright() as p:
     XSS=[A('x1','bizA','<img src=x onerror=window.__x=1>')]
     pg=new(PU,fx([BA],[dict(business_id='bizA',role='owner')],XSS),ready='#bk-root table');ok('portal XSS: hostile customer name rendered as text',pg.evaluate('window.__x===undefined') and pg.locator('#bk-root img').count()==0)
     pg=new(PU,fx([BA],[dict(business_id='bizA',role='owner')],[a for a in APP if a['business_id']=='bizA']),w=390,ready='#bk-root table');ok('portal 390px: no horizontal overflow',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    ok('390px: every table cell carries its column name (cards on a phone are unreadable without it)',pg.evaluate("(()=>{const c=[...document.querySelectorAll('.wrap tr:not(.hd) td:not([colspan])')];return c.length>0&&c.every(td=>td.dataset.label!==undefined)&&c.filter(td=>td.dataset.label==='').length<=c.length/3})()"))
     br.close()
 print(sum(res),'/',len(res))
 sys.exit(0 if all(res) else 1)

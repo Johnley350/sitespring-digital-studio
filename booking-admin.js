@@ -11,7 +11,10 @@ function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+
 function err(e){return MSG[e&&e.message]||('Could not complete: '+((e&&e.message)||'unknown error'))}
 /* Pure helpers (also used by the dashboard KPI) */
 function kpis(a){var t=today();return{pending:a.filter(function(x){return x.status==='pending'}).length,upcoming:a.filter(function(x){return(x.status==='approved'||x.status==='rescheduled')&&x.appt_date>=t}).length}}
-function mount(root,o){
+/* Phone layout turns table rows into cards; each cell needs its column name from the header row, or the numbers mean nothing. */
+function bkLabelTables(r){r.querySelectorAll('table').forEach(function(t){var hs=[].map.call(t.querySelectorAll('th'),function(h){return h.textContent.trim()});[].forEach.call(t.querySelectorAll('tr'),function(tr){if(tr.querySelector('th')){tr.classList.add('hd');return}[].forEach.call(tr.children,function(td,i){if(!td.hasAttribute('colspan'))td.setAttribute('data-label',hs[i]||'')})})})}
+function bkAutoLabel(r){bkLabelTables(r);try{new MutationObserver(function(){bkLabelTables(r)}).observe(r,{childList:true,subtree:true})}catch(e){}}
+function mount(root,o){bkAutoLabel(root);
  var sb=o.sb,toast=o.toast||function(){},LIMIT=1000,S={biz:[],mem:{},rows:[],f:'pending',b:'all',ok:null,msg:'',win:60,cut:false};
  function role(id){return S.mem[id]||(o.founder?'founder':'')}
  function canOwn(id){var r=role(id);return r==='owner'||r==='founder'}
