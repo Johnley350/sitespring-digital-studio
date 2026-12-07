@@ -13,7 +13,7 @@ Order is fixed: `20261208_booking_multitenant.sql`, then `20261209_booking_phase
 | Transaction | one transaction (explicit `begin; ... commit;`, added in this pass and tested) | same |
 | If something fails | nothing is left behind (tested, including a failure on the very last statement) | same |
 | Pre-flight | refuses with `PREREQUISITE MISSING: ...` if a requirement is absent (tested) | refuses if phase 1 is missing; phase 1 refuses if phase 2 is already installed (tested) |
-| Data written | the demo business, 8 demo services, opening hours. No customer data | none |
+| Data written | the demo business (closed), 20 demo services, 5 opening-hour rows. No customer data | none |
 
 Proven only on a **scratch PostgreSQL 16** with a mock of Supabase's roles: 274 isolation/phase-2 checks, rollback scripts, the pre-flight and all-or-nothing tests, and the 10-row verification script. Not yet proven on real Supabase. That is what steps 6 to 8 are for.
 
@@ -60,5 +60,5 @@ Do this ONLY after steps 6 to 9 passed and you decided to take deposits. It adds
 Backups do not include Edge Function secrets or Storage objects (Supabase backup documentation), so keep your own copy of anything you configure there (without writing secrets into documents).
 
 ## After applying: what a visitor will see
-- The demo salon `lumen-lace` is **CLOSED** (no privacy link yet): its booking form says online booking is unavailable. That is intended. It becomes bookable only when someone sets a real https privacy link for it. **OWNER DECISION:** keep it as a closed internal demo, pause it (Founder), or delete it after your first real client. A fictional salon should never take real bookings from real people.
+- The demo salon `lumen-lace` is **CLOSED**: `booking_enabled` is off (set by the 20261208 seed) and there is no privacy link. Its booking form says online booking is unavailable. That is intended: Founder decision A, keep it as a closed internal demo. Opening it would need both settings changed. A fictional salon should never take real bookings from real people.
 - No business can take real bookings until its owner sets a privacy link (see `BUSINESS_LEGAL_INFO_REQUIRED.md`).

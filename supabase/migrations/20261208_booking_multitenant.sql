@@ -338,8 +338,10 @@ grant execute on function public.bk_admin_set_status(uuid,text,text), public.bk_
   public.bk_add_member(uuid,text,text), public.bk_remove_member(uuid,uuid), public.bk_list_members(uuid) to authenticated;
 
 -- ---------- Business #1: Lumen & Lace (fictional demo client) ----------
-insert into public.bk_businesses (slug, name, timezone, capacity, slot_minutes, lead_minutes, horizon_days)
-values ('lumen-lace', 'Lumen & Lace Salon (demo)', 'America/New_York', 2, 30, 60, 60) on conflict (slug) do nothing;
+-- CLOSED to public booking (Founder decision: internal demo). It is closed here as well as by the privacy-link rule in
+-- 20261209, so applying this migration alone can never open the demo to the public.
+insert into public.bk_businesses (slug, name, timezone, capacity, slot_minutes, lead_minutes, horizon_days, booking_enabled)
+values ('lumen-lace', 'Lumen & Lace Salon (demo)', 'America/New_York', 2, 30, 60, 60, false) on conflict (slug) do nothing;
 insert into public.bk_services (business_id, category, name, price_text, duration_min, sort_order)
 select b.id, v.category, v.name, v.price_text, v.duration_min, v.sort_order from public.bk_businesses b, (values
   ('Hair', 'Women''s cut & style', '$65', 60, 1), ('Hair', 'Short & men''s cut', '$40', 30, 2),

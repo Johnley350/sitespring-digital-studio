@@ -2,7 +2,7 @@
 -- STATUS: NOT APPLIED to production. Review, then apply only when you are ready to start sandbox testing.
 -- Additive only: no existing column, row or policy is changed or removed.
 
--- 1. Invoices: payment kind (full / 50% deposit / balance) and an unguessable pay-link token.
+-- 1. Invoices: payment kind (full / deposit / balance) and an unguessable pay-link token.
 alter table public.invoices
   add column if not exists kind text not null default 'full',
   add column if not exists pay_token text not null

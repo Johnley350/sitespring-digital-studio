@@ -1,4 +1,6 @@
 # Migration object inventory (generated 2026-12-07 by diffing the catalog before and after each migration, on the production-shaped scratch copy)
+# LIMIT: a catalog diff reports objects added or removed by name and arguments. It does NOT report a function redefined with the same
+# name and arguments. 20261209 redefines bk_public_catalog and bk__slots that way (body change, see MIGRATION_REVIEW_2026-12-07.md section 5a).
 
 ## 20261207_crm_prospects_quotes
 Added objects:

@@ -8,7 +8,7 @@
 5. PayPal sends webhooks. The function verifies the signature with PayPal (`verify-webhook-signature`), stores the event id (duplicates ignored), re-fetches the order from PayPal and cross-checks capture status, USD, amount and invoice id, then calls `record_online_payment()` (service role only). That single atomic, row-locked, idempotent function inserts the payment and marks the invoice paid.
 6. Anything odd (amount mismatch, unknown order, second payment on a paid invoice, refund/reversal) is stored as **needs_review** and shown in Admin > Payments. Nothing is auto-refunded.
 
-Manual **Mark paid** / **Refund** are unchanged. 50% deposits: draft invoice -> **Split 50/50** creates a deposit invoice and a balance invoice, each with its own pay link.
+Manual **Mark paid** / **Refund** are unchanged. 25% deposits: draft invoice -> **Split 25/75** creates a 25% deposit invoice and a 75% balance invoice, each with its own pay link.
 
 ## Files
 `supabase/migrations/20261206_paypal_online_payments.sql` (not applied), `supabase/functions/paypal-payments/{core.mjs,index.ts}` (not deployed), `pay.html`, `pay-config.js`, `admin.html` (gated changes), `test/paypal_core.test.mjs`.

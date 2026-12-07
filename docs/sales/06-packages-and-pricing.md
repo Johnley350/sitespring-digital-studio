@@ -9,7 +9,7 @@ Existing live pricing in your Services table (from $): Small Business Websites $
 | Care plan | $79/mo (existing) | hosting-support help, small edits, backups check, uptime watch (hosting fee separate unless you decide otherwise) | every client after launch |
 | Social add-on | $199/mo (existing) | content planning and posting support | clients who want help beyond the site |
 
-Payment terms proposal: 50% deposit, 50% before launch (matches your 50% deposit system). Third-party costs (domain, hosting, paid plugins, photography) are the client's, billed at cost or paid directly: do not pre-pay any for clients without approval.
+Payment terms proposal: 25% deposit, 75% before launch (matches your 25% deposit system). Third-party costs (domain, hosting, paid plugins, photography) are the client's, billed at cost or paid directly: do not pre-pay any for clients without approval.
 
 ## What $10,000/month could look like (arithmetic illustration, NOT a forecast)
 4 Salon Pro ($3,996) + 2 Growth ($3,598) + 20 care plans ($1,580) + 3 social clients ($597) = $9,771/month. Reaching it depends on your close rate, pricing and capacity; it takes time because care plans accumulate. Track real numbers in Admin > Dashboard ("revenue vs goal") and adjust.

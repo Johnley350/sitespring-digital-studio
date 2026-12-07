@@ -27,7 +27,7 @@ function load(){return call('status?t='+encodeURIComponent(t))}
 function view(inv,note){
  if(inv.status==='paid')return show('<p class="amt ok">Payment received</p><p class="m">Invoice '+esc(inv.invoice_number)+' is paid. Thank you!</p>');
  if(!['sent','overdue'].includes(inv.status))return show('<p class="m">Invoice '+esc(inv.invoice_number)+' is not open for payment yet.</p>');
- show((note||'')+'<p class="m">Invoice '+esc(inv.invoice_number)+(inv.kind==='deposit'?' (50% deposit)':inv.kind==='balance'?' (remaining balance)':'')+'</p><p class="amt">'+money(inv.amount)+'</p><button id="pay">Pay with PayPal</button><p class="m">You will be taken to PayPal to complete payment. Your invoice is marked paid only after PayPal confirms it to us.</p>');
+ show((note||'')+'<p class="m">Invoice '+esc(inv.invoice_number)+(inv.kind==='deposit'?' (deposit)':inv.kind==='balance'?' (remaining balance)':'')+'</p><p class="amt">'+money(inv.amount)+'</p><button id="pay">Pay with PayPal</button><p class="m">You will be taken to PayPal to complete payment. Your invoice is marked paid only after PayPal confirms it to us.</p>');
  document.getElementById('pay').onclick=function(){var b=this;b.disabled=true;b.textContent='Opening PayPal...';
   post('create-order',{token:t}).then(function(r){if(r.ok&&/^https:\/\/(www\.)?(sandbox\.)?paypal\.com\//.test(r.body.approveUrl||''))location.href=r.body.approveUrl;else{b.disabled=false;b.textContent='Pay with PayPal';show2(r.body&&r.body.error)}}).catch(function(){b.disabled=false;b.textContent='Pay with PayPal';show2()})}
 }
