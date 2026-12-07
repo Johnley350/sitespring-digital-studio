@@ -44,8 +44,9 @@ Adds optional deposits for booking requests, paid through PayPal. Deposits are O
 |---|---|---|
 | The money path has never run against real PayPal, not even the Sandbox | **High until tested** | Stand-in tests only (fake PayPal). Required before enabling: one Sandbox booking, one webhook replay and one refund, run by you or with your approved credentials. |
 | `index.ts` (Edge Function entry) has not been type-checked: no Deno in this environment | Medium | `core.mjs` (the logic) is tested. Type-check with Deno before deploy. |
-| `bk_pay_token` throttle fails open when no request headers are present. `bk__visitor_key` returns null, and the rate-limit check is skipped | Low in practice | Through the public gateway headers are always present, so the throttle applies. **Recommended fix, not applied:** return null when there is no visitor key (fail closed). This changes the migration, so it needs your OK. |
-| Unpaid deposit requests stay `pending` (holding capacity) until `bk_pay_expire_unpaid` is scheduled | Medium (business, not money) | Needs your decision on how to schedule it. |
+| `bk_pay_token` throttle failed open when no client address was present (`bk__visitor_key` returns null and the check was skipped) | Was low; **fixed in this migration** | Now fails closed: a lookup with no client address returns nothing, and one address is capped at 30 lookups per hour. Tests: isolation suite (354 of 354, includes "no client address means no token" and "after 30 lookups, refused even with correct details"), payments apply suite, `bk_payments.test.mjs`. Mutation check: restoring the old line makes exactly the no-address test fail. |
+| Unpaid deposit requests stay `pending` (holding capacity) until `bk_pay_expire_unpaid` is scheduled | Medium (business, not money) | **Prepared, not applied:** `20261211_booking_hold_expiry.sql` (own review: `MIGRATION_REVIEW_20261211.md`). Needs pg_cron enabled in the Supabase dashboard before it can schedule anything. Until then, unpaid holds are not released automatically. |
+| A release can cancel a booking whose PayPal order is still open; a capture that arrives afterwards is kept and flagged `needs_review` (`BOOKING_CLOSED`), not lost | Low | Known edge, documented in `HOLD_EXPIRY_SCHEDULE.md`. Money is never dropped; a Founder must resolve the flagged payment. |
 | Rollback deletes payment records (accounting history) | High if used | Refuses while any real payment exists, unless the records are exported and an explicit confirmation is set. Money already taken stays taken; rollback never contacts PayPal. |
 | Chargebacks and reversals are flagged for review, not handled automatically | Known limit | Already documented in `PAYPAL_BOOKING_PAYMENTS.md`. |
 | Owners can read their business's payment rows | By design | Owners see amounts and statuses for their own bookings only. |
@@ -65,15 +66,17 @@ Adds optional deposits for booking requests, paid through PayPal. Deposits are O
 | `post_apply_checks_payments.sql`: 12 read-only checks, including deposits OFF right after apply, anon can run exactly five booking functions, payment functions are security definer with a fixed search path, and privileges are as listed in section 2 | Run in the final suite (rc=0) |
 | Deposit logic against a fake PayPal (`core.mjs`, 14 subtests, plus 3 for the Sandbox script against the fake) | Pass |
 | Browser: pay page, widget deposit notice, refund screen (`deposits` suite) | 40 of 40 |
-| Isolation suite including payments tests | 351 of 351 |
+| Isolation suite including payments tests (after the fail-closed fix) | 354 of 354 |
+| Fail-closed `bk_pay_token` mutation check: old fail-open line restored in a scratch copy | Exactly one failure, the no-client-address test (353 pass, 1 fail) |
+| Hold-expiry migration `20261211` on scratch: 36 checks, with a stub cron schema for the scheduled path, a simulated outage with retry, and rollback (`test/sql/expiry_test.sh`) | Pass (ALL PASS, rc=0) |
 
 **Not verified:** any real PayPal call (Sandbox or live), the deployed Edge Function, Deno type-check of `index.ts`, and the iPhone pay-page flow. Those need your approval and credentials.
 
 ## 8. What must happen before you approve 20261210
 
 1. 20261207, 20261208 and 20261209 are applied and verified first (separate approval).
-2. Your decision on the fail-closed change to `bk_pay_token` (section 5).
-3. Your decision on scheduling `bk_pay_expire_unpaid`.
+2. ~~Decision on the fail-closed change to `bk_pay_token`~~ **Done** in this migration and tested (section 5). Your approval of the migration is still required.
+3. Scheduling `bk_pay_expire_unpaid`: `20261211_booking_hold_expiry.sql` is prepared and tested. Enable pg_cron in the Supabase dashboard, then approve 20261211 and run `select public.bk_expire_holds_schedule();` (see `HOLD_EXPIRY_SCHEDULE.md`).
 4. Deno type-check of `index.ts` passed.
 5. A PayPal Sandbox run succeeded with your own sandbox credentials entered in Supabase, not in chat: one booking, one webhook replay, one refund.
 6. Then apply 20261210 with deposits still OFF everywhere. Enable deposits for one test business only, and only after the Sandbox proof.

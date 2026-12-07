@@ -72,7 +72,8 @@ test('booking deposits: PayPal flow against real DB functions and a fake PayPal'
     slot += 1; const email = `c${slot}@cust.test`; const day = sql(`select (now() at time zone 'UTC')::date + ${3 + (slot % 50)}`).trim();   // capacity is 9 per slot, so one time of day is enough
     const out = sql(`set role anon; select public.bk_request_appointment('${slug}','${service}','${day}','10:00','Cust ${slot}','${email}','4075550${100 + slot}')`).split('\n').filter((l) => l && l !== 'SET')[0];
     const ref = JSON.parse(out).ref_code;
-    const tok = sql(`set role anon; select public.bk_pay_token('${ref}','${email}')`).split('\n').filter((l) => l && l !== 'SET')[0] || '';
+    // the lookup needs a client address (fail closed); a fresh address per call keeps each customer under the per-address cap
+    const tok = sql(`set role anon; set request.headers = '{"cf-connecting-ip":"203.0.113.${(slot % 200) + 1}"}'; select public.bk_pay_token('${ref}','${email}')`).split('\n').filter((l) => l && l !== 'SET')[0] || '';
     return { ref, token: tok, email };
   };
   const apptState = (ref) => JSON.parse(sql(`select row_to_json(x) from (select id, status, payment_status, deposit_cents, paid_at is not null as paid from public.bk_appointments where ref_code='${ref}') x`));

@@ -29,7 +29,7 @@ $Q -d bk_pg2 -c "
  insert into public.bk_pay_settings(business_id,deposits_enabled) select id,true from public.bk_businesses where slug='rb-pay';" >/dev/null
 $Q -d bk_pg2 -c "set role anon; select public.bk_request_appointment('rb-pay','Cut',(now()+interval '3 days')::date,'10:00','Rb One','rb1@x.test','4075550111')" >/dev/null
 REF=$($Q -d bk_pg2 -c "select ref_code from public.bk_appointments where customer_email='rb1@x.test'")
-TOK=$($Q -d bk_pg2 -c "set role anon; select public.bk_pay_token('$REF','rb1@x.test')" | tail -1)
+TOK=$($Q -d bk_pg2 -c "set role anon; set request.headers = '{\"cf-connecting-ip\":\"198.51.100.20\"}'; select public.bk_pay_token('$REF','rb1@x.test')" | tail -1)
 $Q -d bk_pg2 -c "set role service_role; select public.bk_pay_order_created('$TOK','RBORDER-001'); select public.bk_pay_record('RBORDER-001','RBCAP-0001',2000,'USD')" >/dev/null 2>&1
 chk "a real payment is recorded before the rollback test" "$($Q -d bk_pg2 -c "select count(*) from public.bk_payments where status='completed'")" 1
 OUT=$($Q -d bk_pg2 -f "$RB" 2>&1); echo "$OUT" | grep -q "REFUSED: real payments exist" && r=refused || r=ran

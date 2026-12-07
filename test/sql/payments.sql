@@ -1,4 +1,6 @@
 -- PAYMENTS tests (booking deposits). Runs after phase2.sql in the same scratch DB. Own fixtures (pay-alpha, pay-beta).
+-- The token lookup needs a client address (fail closed), so this session sends one, as the platform gateway would.
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.10"}', false);
 do $$
 declare fid uuid; oa uuid; sa uuid; ob uuid; a uuid; b uuid;
 begin
@@ -59,6 +61,18 @@ do $$ declare d date := t.c('d')::date + 21; r jsonb; r2 jsonb; tok text; begin
   perform t.as_user(null);
   tok := public.bk_pay_token(r->>'ref_code','PAT.PAY@x.test');
   perform t.rec('PAY: ref + email (any case) returns the private token', tok ~ '^[0-9a-f]{64}$');
+  -- FAIL CLOSED (20261210): no client address means no token; one address is capped at 30 lookups per hour
+  perform set_config('request.headers', '', false);
+  perform t.rec('PAY: no client address means no token (fail closed, never an unthrottled lookup)', public.bk_pay_token(r->>'ref_code','PAT.PAY@x.test') is null);
+  perform set_config('request.headers', '{"cf-connecting-ip":"198.51.100.10"}', false);
+  perform t.rec('PAY: restoring a client address restores the lookup', public.bk_pay_token(r->>'ref_code','PAT.PAY@x.test') ~ '^[0-9a-f]{64}$');
+  reset role;   -- the bucket key helper is not granted to anon; the test owner sets the counter
+  update public.bk_throttle set n = 30 where bucket = 'pt:' || public.bk__visitor_key('00000000-0000-0000-0000-000000000000'::uuid);
+  perform t.as_user(null);
+  perform t.rec('PAY: after 30 lookups from one address, the next is refused even with correct details', public.bk_pay_token(r->>'ref_code','PAT.PAY@x.test') is null);
+  reset role;
+  update public.bk_throttle set n = 0 where bucket = 'pt:' || public.bk__visitor_key('00000000-0000-0000-0000-000000000000'::uuid);
+  perform t.as_user(null);
   perform t.rec('PAY: wrong email returns nothing', public.bk_pay_token(r->>'ref_code','other@x.test') is null);
   perform t.rec('PAY: wrong reference returns nothing', public.bk_pay_token('ZZZZZZZZ','pat.pay@x.test') is null);
   perform t.rec('PAY: anon cannot read bk_payments or the pay token column', t.err('select * from public.bk_payments') like '%permission denied%' and t.err('select * from public.bk_pay_tokens') like '%permission denied%');

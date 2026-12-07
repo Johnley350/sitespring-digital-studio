@@ -125,8 +125,9 @@ create or replace function public.bk_pay_token(p_ref text, p_email text) returns
 language plpgsql security definer set search_path to '' as $f$
 declare vk text; tok text;
 begin
+  -- FAIL CLOSED: a lookup with no client address (vk is null) returns nothing. It is never an unthrottled lookup.
   vk := public.bk__visitor_key('00000000-0000-0000-0000-000000000000'::uuid);
-  if vk is not null and not public.bk__hit('pt:' || vk, 30) then return null; end if;
+  if vk is null or not public.bk__hit('pt:' || vk, 30) then return null; end if;
   select k.token into tok from public.bk_appointments a join public.bk_pay_tokens k on k.appointment_id = a.id
    where a.ref_code = upper(btrim(coalesce(p_ref, ''))) and lower(a.customer_email) = lower(btrim(coalesce(p_email, '')))
      and a.payment_status = 'awaiting' and a.status in ('pending','approved','rescheduled');
