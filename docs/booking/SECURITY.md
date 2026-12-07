@@ -8,7 +8,7 @@
 | Owner | Staff powers plus services, prices, hours, settings, invite/remove staff, audit log, email queue, privacy tools, for THEIR business only. |
 | Founder (admin role) | Everything, all businesses; the only one who can add/remove owners, pause a business, create businesses, list member emails. |
 
-Owners and staff are NOT admins, so the existing CRM, invoices, payments and PayPal tables stay closed to them (tested: 265 SQL checks incl. a fingerprint of the existing tables' policies before/after).
+Owners and staff are NOT admins, so the existing CRM, invoices, payments and PayPal tables stay closed to them (tested: 269 SQL checks incl. a fingerprint of the existing tables' policies before/after).
 
 ## Controls and how they were verified
 - **Tenant isolation**: every row has `business_id`; row level security and server-side checks. Cross-business read, create, modify, cancel and reschedule attempts are refused (SQL suite; mutation-tested so the tests fail when a rule is removed).

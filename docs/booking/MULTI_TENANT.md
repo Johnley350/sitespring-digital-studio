@@ -46,4 +46,4 @@ A scratch PostgreSQL 16 instance with a mock of Supabase auth/roles was built fr
 
 ## Phase 2 additions (migration `20261209_booking_phase2.sql`, NOT applied)
 Audit log, abuse throttle, consent, email queue, invitations, Founder one-call onboarding, privacy tools: see `README.md` and `SECURITY.md`. Same isolation rules: every new table carries `business_id` (except the throttle counters, which hold only hashed keys), RLS is on for all nine `bk_` tables, and the new functions check the caller's role for the target business.
-Test evidence now: 265 SQL checks (132 isolation + 133 phase 2 and scale), rollback tests for phase 2 only and full, 25 end-to-end checks of the real widget against the real SQL functions, 54 management-screen checks, 16 booking-page checks, plus the earlier suites. Run everything with `test/run_all.sh`.
+Test evidence now: 269 SQL checks (132 isolation + 133 phase 2 and scale), rollback tests for phase 2 only and full, 25 end-to-end checks of the real widget against the real SQL functions, 54 management-screen checks, 16 booking-page checks, plus the earlier suites. Run everything with `test/run_all.sh`.

@@ -390,3 +390,51 @@ begin
   end loop;
   perform t.rec('TRANSITIONS: all '||n||' from/to pairs behave exactly as documented (wrong: '||coalesce(r,'none')||')', bad = 0);
 end $$;
+
+-- ===== P13. Hostile input to the public functions: every refusal must be a controlled code, never a raw database error =====
+do $fz$ declare d date := (now() at time zone 'America/New_York')::date + 6; msg text; bad text := ''; n int := 0; ok_ int := 0; k int := 0; calls text[];
+begin
+  perform set_config('request.headers','{"x-real-ip":"198.51.100.77"}',true);
+  calls := array[
+    -- name, service, date, time, customer, email, phone, notes
+    $q$select public.bk_request_appointment('p2-alpha',$$Cut'; drop table public.bk_appointments;--$$,'$q$||d||$q$','09:00','Bob','b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment('p2-alpha','Cut','$q$||d||$q$','09:00',repeat('A',5000),'b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment('p2-alpha','Cut','$q$||d||$q$','09:00','Bob',repeat('a',300)||'@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment('p2-alpha','Cut','$q$||d||$q$','09:00','Bob','b@x.test','4075550100',repeat('n',100000))$q$,
+    $q$select public.bk_request_appointment('p2-alpha','Cut',null,'09:00','Bob','b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment('p2-alpha','Cut','$q$||d||$q$',null,'Bob','b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment('p2-alpha','Cut','1900-01-01','09:00','Bob','b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment('p2-alpha','Cut','9999-12-31','09:00','Bob','b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment('p2-alpha','Cut','infinity','09:00','Bob','b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment('p2-alpha','Cut','$q$||d||$q$','23:59:59.999999','Bob','b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment('p2-alpha','Cut','$q$||d||$q$','09:00',E'Bob\x01\n','b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment(null,'Cut','$q$||d||$q$','09:00','Bob','b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment(repeat('x',10000),'Cut','$q$||d||$q$','09:00','Bob','b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment('P2-ALPHA','Cut','$q$||d||$q$','09:00','Bob','b@x.test','4075550100')$q$,
+    $q$select public.bk_request_appointment('p2-alpha','','$q$||d||$q$','09:00','','','')$q$,
+    $q$select public.bk_request_appointment('p2-alpha','Cut','$q$||d||$q$','09:00','Bob','b@x.test','abc')$q$,
+    $q$select public.bk_available_slots('p2-alpha',null,'Cut')$q$,
+    $q$select public.bk_available_slots(null,null,null)$q$,
+    $q$select public.bk_available_slots('p2-alpha','infinity','Cut')$q$,
+    $q$select public.bk_available_slots('p2-alpha','-infinity','Cut')$q$,
+    $q$select public.bk_available_slots('p2-alpha','$q$||d||$q$',repeat('z',100000))$q$,
+    $q$select public.bk_public_catalog(null)$q$,
+    $q$select public.bk_public_catalog($$' or '1'='1$$)$q$,
+    $q$select public.bk_public_catalog(repeat('x',100000))$q$,
+    $q$select public.bk_public_catalog('%')$q$,
+    $q$select public.bk_claim_invite('x')$q$,
+    $q$select public.bk_claim_invite(repeat('x',100000))$q$
+  ];
+  perform t.as_user(null);
+  foreach msg in array calls loop
+    n := n + 1;
+    begin execute msg; ok_ := ok_ + 1;
+    exception when others then
+      if sqlerrm !~ '^[A-Z][A-Z_]+$' and sqlstate not in ('42501') then bad := bad || n || ':' || left(sqlerrm, 60) || ' | '; end if;
+    end;
+  end loop;
+  reset role;
+  perform t.rec('FUZZ: '||n||' hostile calls end in a controlled code or success, never a raw database error (odd: '||coalesce(nullif(bad,''),'none')||')', bad = '');
+  perform t.rec('FUZZ: booking tables survived the injection attempts', to_regclass('public.bk_appointments') is not null and (select count(*) from public.bk_appointments) > 0);
+  perform t.rec('FUZZ: wrong-case or wildcard business names do not match another business', (select count(*) from public.bk_appointments a join public.bk_businesses b on b.id=a.business_id where a.customer_name='Bob' and b.slug <> 'p2-alpha') = 0);
+end $fz$;

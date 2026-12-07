@@ -8,7 +8,7 @@ Branch `salon-booking`. Written 6 December 2026. **Verdict: ready for a supervis
 | Per-business booking page | Complete in code | `book.html?b=slug`, 16 checks at 390px and desktop |
 | Owner/staff portal | Complete in code | 24 + 26 + 54 browser checks (against a stand-in login library) |
 | Founder dashboard (overview, onboarding, pause, team, settings) | Complete in code | SQL rules tested; screens tested against a stand-in |
-| Isolation between businesses | Strong in tests | 265 SQL checks, mutation-tested; no cross-business path found in review |
+| Isolation between businesses | Strong in tests | 269 SQL checks, mutation-tested; no cross-business path found in review |
 | Spam protection | Good, not complete | Rate limits, caps, honeypot, duplicates, consent. No CAPTCHA, no email verification |
 | Audit log, privacy tools | Complete in code | SQL suite |
 | Email notifications | Queue works; sending unproven | Sender logic tested with a fake provider only |
@@ -43,7 +43,7 @@ Branch `salon-booking`. Written 6 December 2026. **Verdict: ready for a supervis
 8. **Single Founder account** is the root of trust; 2-step for it is optional and not enforced.
 
 ## 5. Test results (latest `test/run_all.sh`)
-PayPal core 16; vendoring tool 4; email sender 9; SQL 265 pass / 0 fail; rollback scripts all pass; widget 42/42; Founder bookings 26/26; portal and multi-business 24/24; management screens 54/54; booking page 16/16; end-to-end 25/25. Weakness: the scale timing test cannot distinguish old and new slot queries at this size.
+PayPal core 16; vendoring tool 4; email sender 9; SQL 269 pass / 0 fail; rollback scripts all pass; widget 42/42; Founder bookings 26/26; portal and multi-business 24/24; management screens 54/54; booking page 16/16; states 16/16; queue+sender integration pass; end-to-end 25/25. Weakness: the scale timing test cannot distinguish old and new slot queries at this size.
 
 ## 6. What still needs YOUR approval or action (nothing below has been done)
 | # | Step | Who |

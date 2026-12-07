@@ -12,7 +12,7 @@ Status of this branch (`salon-booking`): **code, migrations, tests and docs are 
 | Ready-made booking page per business: `book.html?b=<web name>` (no client website needed; share a link or QR code) | `book.html`, `book.js` | 16 browser checks incl. 390px phone layout, 44px touch targets, unsafe-link and bad-slug cases |
 | Per-business services, prices, hours, capacity, lead time, horizon | tables `bk_services`, `bk_hours`, `bk_businesses` | SQL suite |
 | No double booking (capacity per business, locked) | `bk_request_appointment`, `bk__slots` | SQL suite and a parallel-request test |
-| Business isolation (owner/staff see only their own business; Founder sees all) | row level security + checked functions | 265 SQL checks, mutation-tested |
+| Business isolation (owner/staff see only their own business; Founder sees all) | row level security + checked functions | 269 SQL checks, mutation-tested |
 | Owner/staff portal: sign in, approve/reject/reschedule/complete/cancel | `portal.html`, `booking-admin.js` | Browser tests (stubbed login library) |
 | Owner self-service: services and prices, hours, team invitations, settings, activity, privacy tools, embed code | `booking-manage.js` | Browser tests (stubbed login library) + SQL rules |
 | Founder: overview of all businesses (waiting requests, upcoming, setup gaps), one-call onboarding, pause a business, add owners | `admin.html` > Businesses | Browser tests + SQL rules |
