@@ -48,6 +48,9 @@ Independent of booking and PayPal. Additive only: two new tables (`prospects`, `
 ## Optional third migration: booking deposits (`20261210_booking_payments.sql`)
 Do this ONLY after steps 6 to 9 passed and you decided to take deposits. It adds payment tables and functions, changes no CRM/invoice/PayPal-invoice object, and leaves deposits OFF for every business. Procedure: backup again (step 3), paste and run the file once, then run `supabase/verify/post_apply_checks_payments.sql` (12 checks, all must be `ok = true`; **use this file instead of `post_apply_checks.sql` after this migration**, because the original expects the nine tables of the pre-payments state). Rollback: `supabase/rollback/20261210_booking_payments_down.sql` (deletes payment records: export first). Then follow `PAYPAL_BOOKING_PAYMENTS.md`; no customer can pay until you deploy the function, add PayPal secrets and switch deposits on for a business.
 
+## Optional fourth migration: unpaid-hold release (`20261211_booking_hold_expiry.sql`)
+Only after `20261210` is applied and verified. It releases unpaid deposit holds every 5 minutes, logs every run, and provides a Founder-only health check. It is **not scheduled** until pg_cron is enabled in the Supabase dashboard and `select public.bk_expire_holds_schedule();` is run. Procedure: backup (step 3), paste and run the file once, then run `supabase/verify/post_apply_checks_expiry.sql` (row 6, the schedule, stays `false` until the dashboard step). Rollback: `supabase/rollback/20261211_booking_hold_expiry_down.sql`. Full steps and the known edge case: `HOLD_EXPIRY_SCHEDULE.md`. Separate approval.
+
 ## If something goes wrong
 | Situation | Action | Data impact |
 |---|---|---|
@@ -55,6 +58,7 @@ Do this ONLY after steps 6 to 9 passed and you decided to take deposits. It adds
 | Applied, but the verify script shows a `false` | Do not open the site to the public. Send me the row. If needed, roll back (next row). | none yet (no customers) |
 | Want to remove only phase 2 | Run `supabase/rollback/20261209_booking_phase2_down.sql` | deletes phase-2 data: audit log, queued emails, invitations, consent records. Phase-1 bookings are kept |
 | Want to remove everything booking-related | Run `supabase/rollback/20261209_booking_phase2_down.sql`, then `20261208_booking_multitenant_down.sql` (the second script also removes phase 2 if it is present, per its header) | **deletes all bookings permanently.** Export first once real clients exist |
+| Want to remove the unpaid-hold release or deposits | If applied: `20261211_booking_hold_expiry_down.sql` first, then `20261210_booking_payments_down.sql`. The payment rollback refuses while real payments exist unless exported and confirmed | deletes payment and refund records (accounting history) when run; deletes the hold-release run log |
 | CRM data looks wrong | Should be impossible (proven unchanged on scratch, counts compared in step 8). Restore from the step 3 backup. On Pro the dashboard restore makes the project unavailable for a while and replaces the current state: restore into a **new** project first if you want to compare | restore replaces data since the backup |
 
 Backups do not include Edge Function secrets or Storage objects (Supabase backup documentation), so keep your own copy of anything you configure there (without writing secrets into documents).

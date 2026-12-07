@@ -43,7 +43,7 @@ Adds optional deposits for booking requests, paid through PayPal. Deposits are O
 | Risk | Level | Status and mitigation |
 |---|---|---|
 | The money path has never run against real PayPal, not even the Sandbox | **High until tested** | Stand-in tests only (fake PayPal). Required before enabling: one Sandbox booking, one webhook replay and one refund, run by you or with your approved credentials. |
-| `index.ts` (Edge Function entry) has not been type-checked: no Deno in this environment | Medium | `core.mjs` (the logic) is tested. Type-check with Deno before deploy. |
+| `index.ts` (Edge Function entry) has only a **partial** type-check: no Deno here and npm is blocked. `tsc` 7.0.2 passes with labelled shims for Deno and supabase-js (`test/edge/typecheck_partial.sh`). A mutation check confirms the checker flags injected errors. Not checked: Deno's real types, the real supabase-js types, and runtime behaviour. | Medium | `core.mjs` (the logic) is tested by node. Run `deno check` on `index.ts` before deploy. |
 | `bk_pay_token` throttle failed open when no client address was present (`bk__visitor_key` returns null and the check was skipped) | Was low; **fixed in this migration** | Now fails closed: a lookup with no client address returns nothing, and one address is capped at 30 lookups per hour. Tests: isolation suite (354 of 354, includes "no client address means no token" and "after 30 lookups, refused even with correct details"), payments apply suite, `bk_payments.test.mjs`. Mutation check: restoring the old line makes exactly the no-address test fail. |
 | Unpaid deposit requests stay `pending` (holding capacity) until `bk_pay_expire_unpaid` is scheduled | Medium (business, not money) | **Prepared, not applied:** `20261211_booking_hold_expiry.sql` (own review: `MIGRATION_REVIEW_20261211.md`). Needs pg_cron enabled in the Supabase dashboard before it can schedule anything. Until then, unpaid holds are not released automatically. |
 | A release can cancel a booking whose PayPal order is still open; a capture that arrives afterwards is kept and flagged `needs_review` (`BOOKING_CLOSED`), not lost | Low | Known edge, documented in `HOLD_EXPIRY_SCHEDULE.md`. Money is never dropped; a Founder must resolve the flagged payment. |
@@ -70,15 +70,33 @@ Adds optional deposits for booking requests, paid through PayPal. Deposits are O
 | Fail-closed `bk_pay_token` mutation check: old fail-open line restored in a scratch copy | Exactly one failure, the no-client-address test (353 pass, 1 fail) |
 | Hold-expiry migration `20261211` on scratch: 36 checks, with a stub cron schema for the scheduled path, a simulated outage with retry, and rollback (`test/sql/expiry_test.sh`) | Pass (ALL PASS, rc=0) |
 
-**Not verified:** any real PayPal call (Sandbox or live), the deployed Edge Function, Deno type-check of `index.ts`, and the iPhone pay-page flow. Those need your approval and credentials.
+| Partial type-check of the Edge Function entry (`index.ts`) with `tsc` 7.0.2 and labelled shims for Deno and supabase-js (`test/edge/typecheck_partial.sh`) | PASS (rc=0). Mutation check: an injected type error is flagged |
+
+**Not verified:** any real PayPal call (Sandbox or live), the deployed Edge Function, a real `deno check` of `index.ts`, and the iPhone pay-page flow. Those need your approval and credentials, or a Deno install.
 
 ## 8. What must happen before you approve 20261210
 
 1. 20261207, 20261208 and 20261209 are applied and verified first (separate approval).
 2. ~~Decision on the fail-closed change to `bk_pay_token`~~ **Done** in this migration and tested (section 5). Your approval of the migration is still required.
 3. Scheduling `bk_pay_expire_unpaid`: `20261211_booking_hold_expiry.sql` is prepared and tested. Enable pg_cron in the Supabase dashboard, then approve 20261211 and run `select public.bk_expire_holds_schedule();` (see `HOLD_EXPIRY_SCHEDULE.md`).
-4. Deno type-check of `index.ts` passed.
+4. `deno check` of `index.ts` passed. (The partial `tsc` check with shims passes; it does not replace this.)
 5. A PayPal Sandbox run succeeded with your own sandbox credentials entered in Supabase, not in chat: one booking, one webhook replay, one refund.
 6. Then apply 20261210 with deposits still OFF everywhere. Enable deposits for one test business only, and only after the Sandbox proof.
 
 Live PayPal is a separate, explicit go-live decision (`PAYPAL_LIVE_GO_LIVE.md`). It is not part of this migration review.
+
+## 9. Security status (this review, branch `salon-booking`)
+
+| Item | Status |
+|---|---|
+| Pay-token lookup fails closed (no client address = no token; 30 lookups per address per hour) | **Done**, tested and mutation-checked (section 5, 7) |
+| Pay-token table: no grants to `anon`, `authenticated` or `PUBLIC`; service role only through functions | Checked by `post_apply_checks_payments.sql` (check 3) on scratch |
+| `anon` can run exactly five booking functions (the three original plus `bk_deposit_info` and `bk_pay_token`) | Checked by `post_apply_checks_payments.sql` (check 4) on scratch |
+| Edge Function entry (`index.ts`): partial `tsc` check with shims | PASS (`test/edge/typecheck_partial.sh`). **`deno check` not run** |
+| PayPal Sandbox: one booking, one webhook replay, one refund | **Not run.** Needs your own sandbox credentials, entered in Supabase, never in chat |
+| Webhook and capture logic against a fake PayPal (bad signature, replayed webhook, wrong amount, duplicate capture, refund limits) | Pass (`bk_payments.test.mjs`, `core.mjs` tests). Stand-in only |
+| Unpaid holds released automatically | Prepared as `20261211` (separate review). Not scheduled; pg_cron not enabled |
+| Release can cancel a booking whose PayPal order is still open | Known edge. A late capture is kept and flagged `needs_review`; documented in `HOLD_EXPIRY_SCHEDULE.md` |
+| Owners can read their own business's payment rows | By design |
+
+**Open before approval:** your decision on the sandbox proof, the Deno check, and whether to schedule 20261211. The fail-closed fix is in this migration only. The same per-address check in `bk_request_appointment` (20261209) is still fail-open when no client address is present; see `APPROVAL_PACKAGE_2026-12-07.md` section 9.

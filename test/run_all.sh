@@ -14,12 +14,15 @@ run "SQL: payments migration apply, verify, rollback" bash test/sql/payments_app
 run "SQL: hold-expiry schedule, retry, monitoring, rollback (20261211)" bash test/sql/expiry_test.sh
 run "backup + restore proof" bash test/backup_restore_test.sh
 run "node: booking deposits (real DB functions + fake PayPal)" node --test test/bk_payments.test.mjs
+run "node: invoice 25/75 split arithmetic + admin wiring" node --test test/invoice_split.test.mjs
 run "node: real-sandbox script (tested against the fake)" node --test test/paypal_sandbox_script.test.mjs
 run "SQL: isolation + phase 2"     bash test/sql/run.sh
 run "SQL: isolation on PRODUCTION-SHAPED schema" env BOOT=test/sql/prod_shape.sql bash test/sql/run.sh
 run "SQL: migration order + repeat (207/208/209)" bash test/sql/order_test.sh
 run "SQL: CRM rollback (20261207)" bash test/sql/crm_rollback_test.sh
 run "SQL: rollback scripts"        bash test/sql/rollback_test.sh
+run "SQL: migration inventory matches a fresh run (drift check)" python3 test/sql/inventory.py --check
+run "edge function: partial type-check (tsc + shims)" bash test/edge/typecheck_partial.sh
 run "browser: booking widget"      python3 test/browser/booking_widget.py
 run "browser: Founder bookings"    python3 test/browser/admin_bookings.py
 run "browser: portal + multi-biz"  python3 test/browser/portal_and_multibiz.py

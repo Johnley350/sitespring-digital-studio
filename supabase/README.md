@@ -54,7 +54,9 @@ Migration `migrations/20261208_booking_multitenant.sql` is NOT applied. Architec
 Rollback: `rollback/20261208_booking_multitenant_down.sql` (see `rollback/README.md`; tested by `test/sql/rollback_test.sh`).
 
 ## Booking platform migrations (NOT applied to the live database; need the Founder's approval)
-- `migrations/20261208_booking_multitenant.sql`: businesses, members, services, hours, appointments, row level security, public request functions, Lumen & Lace demo business.
+- `migrations/20261208_booking_multitenant.sql`: businesses, members, services, hours, appointments, row level security, public request functions, Lumen & Lace demo business (kept closed to public booking).
 - `migrations/20261209_booking_phase2.sql`: audit log, abuse throttle, consent, email queue, invitations, onboarding, privacy tools.
-- `rollback/`: `20261209_booking_phase2_down.sql` (phase 2 only) and `20261208_booking_multitenant_down.sql` (everything). Both delete booking data permanently.
+- `migrations/20261210_booking_payments.sql`: booking deposits with PayPal. Deposits stay OFF until switched on per business. Needs 20261209. Separate approval; not applied.
+- `migrations/20261211_booking_hold_expiry.sql`: releases unpaid deposit holds on a 5-minute schedule, with a run log and a Founder-only health check. Needs 20261210. Separate approval; not applied. See `docs/booking/HOLD_EXPIRY_SCHEDULE.md`.
+- `rollback/`: one file per migration, listed with what each deletes in `rollback/README.md`. Each delete is permanent; the payment rollback refuses while real payments exist.
 - `functions/bk-send-notifications/`: email sender, not deployed. See `docs/booking/NOTIFICATIONS.md`.

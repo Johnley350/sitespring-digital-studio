@@ -53,7 +53,7 @@ Reviewed 2026-12-07 against the live project's catalog (read-only). Object-level
 **Deposit wording (decision 2):**
 - `20261207`: quote deposit default **50 -> 25** (`deposit_percent integer not null default 25`). Verification now has 12 checks, including this default.
 - `admin.html`: quote form label "Deposit % (default 50)" -> "(default 25)"; quote fallback 50 -> 25 (used only when a quote has no value).
-- `admin.html` invoice split: button "Split 50/50" -> "Split 25/75"; the math is now `Math.round(total*25/100)`; descriptions say "25% deposit" and "remaining 75% balance". The split was hard-coded to half before.
+- `admin.html` invoice split: button "Split 50/50" -> "Split 25/75"; the math is now in `invoice-split.js` (`SiteSpringInvoiceSplit.splitAmounts`: deposit = total × 25%, rounded to the nearest cent; refuses a split where either side would be under one cent; moved out of `admin.html` after this review and tested in `test/invoice_split.test.mjs`); descriptions say "25% deposit" and "remaining 75% balance". The split was hard-coded to half before.
 - `pay.html`: the label for a deposit invoice is "(deposit)", without a percentage. Invoices already split at 50% keep their amounts, so a fixed "25%" label would be wrong for them.
 - `terms.html` section 5: "25% deposit" in both places. The owner-approval note still says the payment terms are not yet approved by the owner. The 25% is the Founder's decision; the other terms remain unapproved.
 - `docs/sales/04-quote-proposal-templates.md`: placeholder already 25.
@@ -82,15 +82,15 @@ Reviewed 2026-12-07 against the live project's catalog (read-only). Object-level
 | Apply order B: 20261208 -> 20261209 -> 20261207 | Success, all three |
 | Booking verification `post_apply_checks.sql` (both orders) | **10 of 10 ok** |
 | CRM verification `post_apply_checks_crm.sql` (both orders) | **12 of 12 ok** |
-| Isolation suite (351 checks), stand-in schema | **351 pass, 0 fail** (with `booking_enabled = true` set explicitly for the test businesses) |
-| Isolation suite (351 checks), production-shaped schema | **351 pass, 0 fail** |
+| Isolation suite (351 checks at the time of this review), stand-in schema | **351 pass, 0 fail** (with `booking_enabled = true` set explicitly for the test businesses). Now 354 after the 20261210 fail-closed tests; see `MIGRATION_REVIEW_20261210.md` |
+| Isolation suite (351 checks at the time of this review), production-shaped schema | **351 pass, 0 fail**. Now 354 (same note) |
 | Repeat: 20261207 and 20261209 re-run | Harmless |
 | Repeat: 20261208 after phase 2 | **Refused**, and every function and policy unchanged; verification still 10 of 10 |
 | CRM behaviour: admin can use it; non-admin and anonymous cannot; constraints refuse bad stage, no party, negative amount; default deposit 25 | **12 of 12** |
 | 20261207 rollback: refuses with rows; removes only CRM objects when empty; booking still 10 of 10 | **6 of 6** |
 | Demo closed after 20261208 **alone** (scratch database): catalog shows `enabled=false`, 0 services; an anonymous request returns `BOOKING_CLOSED` and creates no appointment | Verified |
 | Rollback suite for 20261208 and 20261209 (seed closed on a fresh database; rollback scenarios) | Pass in the final suite run (see below) |
-| Full suite (`test/run_all.sh`), final state of this commit | **26 of 26 suites PASS, 0 FAIL** (includes the isolation suite on both schemas at 351/351, both apply orders, repeat safety, both rollback suites, the CRM apply and rollback tests, and the end-to-end widget at 25/25) |
+| Full suite (`test/run_all.sh`), final state of this commit | **26 of 26 suites PASS, 0 FAIL when this review was written. At the current commit: 30 of 30 suites PASS, 0 FAIL** (includes the isolation suite on both schemas at 351/351 when written and 354/354 now, both apply orders, repeat safety, both rollback suites, the CRM apply and rollback tests, and the end-to-end widget at 25/25) |
 
 ## 7. Rollback order (if needed after applying)
 

@@ -13,7 +13,7 @@ STATUS: **built and tested against a stand-in for PayPal. Never run against real
 The appointment is never "confirmed" by payment: the business still approves it.
 
 ## What was proven (stand-in PayPal, scratch Postgres)
-SQL: 351 checks (isolation, phase 2, payments); apply/verify/rollback of the payments migration (16); service logic 14 subtests (order, capture, wrong amount, wrong custom_id, duplicate capture, replayed webhook, bad signature, refund full/partial/over, concurrent double refund, unauthorized refund); sandbox script logic 3; browser UI 40 (pay page, widget deposit labels, refund screen). These prove our logic and the request shapes we believe PayPal accepts. **They do not prove real PayPal accepts them.**
+SQL: 354 checks (isolation, phase 2, payments; was 351 before the fail-closed payment tests were added); apply/verify/rollback of the payments migration (16); service logic 14 subtests (order, capture, wrong amount, wrong custom_id, duplicate capture, replayed webhook, bad signature, refund full/partial/over, concurrent double refund, unauthorized refund); sandbox script logic 3; browser UI 40 (pay page, widget deposit labels, refund screen). These prove our logic and the request shapes we believe PayPal accepts. **They do not prove real PayPal accepts them.**
 
 ## What you must do (each step yours; secrets typed by you in the dashboard, never in chat)
 | # | Step | Why / access |
