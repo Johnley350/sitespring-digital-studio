@@ -11,6 +11,7 @@ run "node: email sender core"      node --test test/notify_core.test.mjs
 run "node: business legal page generator" node --test test/business_legal.test.mjs
 run "node: email queue + sender against scratch DB (fake provider)" node --test test/notify_db.test.mjs
 run "SQL: payments migration apply, verify, rollback" bash test/sql/payments_apply_test.sh
+run "SQL: hold-expiry schedule, retry, monitoring, rollback (20261211)" bash test/sql/expiry_test.sh
 run "backup + restore proof" bash test/backup_restore_test.sh
 run "node: booking deposits (real DB functions + fake PayPal)" node --test test/bk_payments.test.mjs
 run "node: real-sandbox script (tested against the fake)" node --test test/paypal_sandbox_script.test.mjs
