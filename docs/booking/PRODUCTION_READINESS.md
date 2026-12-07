@@ -43,7 +43,7 @@ Branch `salon-booking`. Written 6 December 2026. **Verdict: ready for a supervis
 8. **Single Founder account** is the root of trust; 2-step for it is optional and not enforced.
 
 ## 5. Test results (latest `test/run_all.sh`)
-PayPal core 16; vendoring tool 4; email sender 9; SQL 269 pass / 0 fail; rollback scripts all pass; widget 42/42; Founder bookings 26/26; portal and multi-business 24/24; management screens 54/54; booking page 16/16; states 16/16; queue+sender integration pass; end-to-end 25/25. Weakness: the scale timing test cannot distinguish old and new slot queries at this size.
+PayPal core 16; vendoring tool 4; email sender 10; SQL 277 pass / 0 fail; rollback scripts all pass; post-apply verify 10/10; widget 42/42; Founder bookings 33/33; portal and multi-business 33/33; management screens 70/70; phone-width audit pass; booking page 16/16; states 16/16; queue+sender integration pass; end-to-end 25/25. Weakness: the scale timing test cannot distinguish old and new slot queries at this size.
 
 ## 6. What still needs YOUR approval or action (nothing below has been done)
 | # | Step | Who |
@@ -59,3 +59,6 @@ PayPal core 16; vendoring tool 4; email sender 9; SQL 269 pass / 0 fail; rollbac
 | 9 | PayPal sandbox secrets (older item), unrelated to booking | You |
 ## 7. Recommended order for a first sale
 Pilot with one friendly client for two weeks: apply migrations, live isolation test, merge, no email, booking page link only, watch the Founder overview daily. Then decide on email, CAPTCHA and plan upgrade before selling to more clients.
+
+
+> Superseded by `FINAL_LAUNCH_REPORT.md` (7 Dec 2026), which has the current counts and the full blocker list.

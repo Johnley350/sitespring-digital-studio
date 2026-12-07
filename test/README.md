@@ -19,3 +19,7 @@ Known weakness: the "slot lookup stays fast" test cannot tell the old query from
 - `browser/mobile_overflow.py`: at 320, 360 and 390 px, every owner and Founder screen (bookings, services, opening hours, team, settings, activity, privacy tools, embed, security, all-businesses, new-business dialog): nothing may stick out past the screen edge and the page may not scroll sideways.
 - `sql/phase2.sql` P12: all 42 status transitions. `sql/rollback_test.sh` scenario 4: phase 1 refuses to run over phase 2.
 - `browser/admin_bookings.py`: bounded loading window and period selector.
+
+
+## Added in launch prep
+`sql/run_verify.sh` (post-apply verification on a fresh install), `browser/mobile_overflow.py` (every owner/Founder screen at 320/360/390 px), scale tests in `admin_bookings.py`, ref-code collision and constraint tests in `sql/phase2.sql`, pre-flight refusal and seed checks in `sql/rollback_test.sh`.

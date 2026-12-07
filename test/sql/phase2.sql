@@ -365,8 +365,8 @@ begin
   perform t.rec('SCALE: a booking on the target day still blocks overlapping slots (09:30, 10:00, 10:30 gone)',
     (select count(*) from public.bk__slots(B,tgt,S,null) as sl(x) where sl.x in ('09:30','10:00','10:30')) = 0 and (select count(*) from public.bk__slots(B,tgt,S,null)) = n1 - 3);
   -- 30,000 historical/future bookings: a slot lookup must stay fast and correct
-  insert into public.bk_appointments(business_id,service_id,service_name,price_text,duration_min,appt_date,start_time,customer_name,customer_email,customer_phone,status)
-    select B,S,'Cut','$10',60,(now() at time zone 'America/New_York')::date - 400 + (g % 380), ('09:00'::time + ((g/380) % 8) * interval '1 hour'), 'Bulk','b'||g||'@x.test','5551234567','completed' from generate_series(1,30000) g;
+  insert into public.bk_appointments(ref_code,business_id,service_id,service_name,price_text,duration_min,appt_date,start_time,customer_name,customer_email,customer_phone,status)
+    select 'B'||lpad(g::text,7,'0'),B,S,'Cut','$10',60,(now() at time zone 'America/New_York')::date - 400 + (g % 380), ('09:00'::time + ((g/380) % 8) * interval '1 hour'), 'Bulk','b'||g||'@x.test','5551234567','completed' from generate_series(1,30000) g;
   analyze public.bk_appointments;
   t0 := clock_timestamp(); perform count(*) from public.bk__slots(B,tgt,S,null); ms := extract(milliseconds from clock_timestamp()-t0);
   perform t.rec('SCALE: slot lookup with 30,000 stored bookings stays fast (sanity bound 150 ms) (measured '||round(ms)||' ms)', ms < 150);
@@ -455,3 +455,22 @@ begin
   perform t.rec('FUZZ: booking tables survived the injection attempts', to_regclass('public.bk_appointments') is not null and (select count(*) from public.bk_appointments) > 0);
   perform t.rec('FUZZ: wrong-case or wildcard business names do not match another business', (select count(*) from public.bk_appointments a join public.bk_businesses b on b.id=a.business_id where a.customer_name='Bob' and b.slug <> 'p2-alpha') = 0);
 end $fz$;
+
+/* Reference-code collision: two bookings drawing the same random code must not show the customer an error. Force it on a scratch table default. */
+do $rc$ declare r jsonb; d date := t.c('d')::date + 14; ref text; seen bigint;
+begin
+  reset role;
+  create sequence if not exists t.cseq;
+  perform setval('t.cseq', 1, false);
+  update public.bk_appointments set ref_code = 'COLLIDE01' where id = (select id from public.bk_appointments where business_id = (select id from public.bk_businesses where slug='p2-alpha') limit 1);
+  alter table public.bk_appointments alter column ref_code set default (case when nextval('t.cseq') <= 2 then 'COLLIDE01' else upper(substr(replace(gen_random_uuid()::text,'-',''),1,8)) end);
+  perform t.as_user(null);
+  r := public.bk_request_appointment('p2-alpha','Cut',d,'09:00','Collide Test','collide@x.test','4075550100',null,true);
+  ref := r->>'ref_code';
+  perform t.rec('REF COLLISION: two forced collisions are retried and the customer still gets a booking with a fresh code', ref is not null and ref <> 'COLLIDE01');
+  reset role;
+  select last_value into seen from t.cseq;
+  perform t.rec('REF COLLISION: it really did collide twice first (3 draws)', seen = 3);
+  alter table public.bk_appointments alter column ref_code set default upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
+  perform t.rec('REF COLLISION: normal default restored', (select pg_get_expr(adbin, adrelid) like '%gen_random_uuid%' and pg_get_expr(adbin, adrelid) not like '%cseq%' from pg_attrdef where adrelid='public.bk_appointments'::regclass and adnum=(select attnum from pg_attribute where attrelid='public.bk_appointments'::regclass and attname='ref_code')));
+end $rc$;

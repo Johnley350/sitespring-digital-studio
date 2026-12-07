@@ -31,9 +31,9 @@ Also confirmed: a failing browser check used to be reported as success (fixed ea
 | SQL isolation, phase 2, scale, overview, transitions, hostile input | **269 pass, 0 fail** |
 | Rollback scripts (phase 2 only, full, re-apply, phase-1-over-phase-2 refused) | all pass, CRM/invoice/payment rows and policies identical before/after |
 | Booking widget | 42/42 |
-| Founder bookings view | 30/30 |
-| Portal + multi-business | 24/24 |
-| Management screens | 54/54 |
+| Founder bookings view | 33/33 |
+| Portal + multi-business | 33/33 |
+| Management screens | 70/70 |
 | Booking page + phone layout | 16/16 |
 | Error / empty / loading states (new) | 16/16 |
 | End-to-end: real widget + real SQL functions | 25/25 |
@@ -67,3 +67,6 @@ Steps marked (YOU) cannot be done by me; steps marked (APPROVE) I can do after y
 8. (CLIENT) Each client supplies the privacy notice link, terms and retention decision (OWNER DECISION).
 9. Recommended: pilot with one friendly client for two weeks before selling widely; add CAPTCHA and an alert for failed emails before scale.
 The older CRM migration `20261207` and the PayPal sandbox secrets remain separate pending items.
+
+
+> Superseded by `FINAL_LAUNCH_REPORT.md` (7 Dec 2026).

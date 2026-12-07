@@ -1,0 +1,57 @@
+# Production apply runbook: the two booking migrations
+
+STATUS: **nothing here has been run against your live Supabase project.** Every step below that touches production needs your explicit "yes" first.
+Order is fixed: `20261208_booking_multitenant.sql`, then `20261209_booking_phase2.sql`. Never the reverse (the database refuses it).
+
+## What these migrations are (reviewed)
+| | 20261208 (phase 1) | 20261209 (phase 2) |
+|---|---|---|
+| Size | 352 lines | 472 lines |
+| Creates | 5 tables (`bk_businesses, bk_members, bk_services, bk_hours, bk_appointments`), 12 functions, policies, triggers, indexes, the demo business `lumen-lace` with 20 demo services and 5 open days | 4 more tables (`bk_audit_log, bk_throttle, bk_outbox, bk_invites`), new columns on `bk_businesses` / `bk_appointments` / `bk_members`, more functions (onboarding, privacy tools, overview, email queue), indexes |
+| Changes existing objects | **None.** No CRM, invoice, payment, PayPal or Auth object is altered | Only `bk_*` objects. It replaces phase-1 versions of `bk_request_appointment`, `bk_public_catalog` and slot calculation (nothing live uses the phase-1 versions, because phase 1 is not installed yet) |
+| Needs already in the database | `public.is_admin()`, `public.set_updated_at()`, `auth.users`, roles `anon` / `authenticated` | phase 1 installed |
+| Transaction | one transaction (explicit `begin; ... commit;`, added in this pass and tested) | same |
+| If something fails | nothing is left behind (tested, including a failure on the very last statement) | same |
+| Pre-flight | refuses with `PREREQUISITE MISSING: ...` if a requirement is absent (tested) | refuses if phase 1 is missing; phase 1 refuses if phase 2 is already installed (tested) |
+| Data written | the demo business, 8 demo services, opening hours. No customer data | none |
+
+Proven only on a **scratch PostgreSQL 16** with a mock of Supabase's roles: 274 isolation/phase-2 checks, rollback scripts, the pre-flight and all-or-nothing tests, and the 10-row verification script. Not yet proven on real Supabase. That is what steps 6 to 8 are for.
+
+## Before you start (nothing here changes anything)
+1. **Confirm the project.** The site is configured for project `jyzogizsoobgoipsuxkm` (see `supabase-config.js`). In the SQL editor, check the URL contains exactly that reference. If it does not, stop.
+2. **Plan and backups.** Dashboard, Database, Backups. Per Supabase's backup documentation: Pro, Team and Enterprise projects get daily backups automatically (7, 14 and up to 30 days of history); the page does not say Free projects get automatic backups and recommends exporting regularly instead. Point-in-time recovery is a paid add-on (listed there at about $100 a month for 7 days). **Do not enable or buy anything without telling me.** Write down which plan you are on. This decides step 3.
+3. **Take a backup you can restore from, whichever plan you are on.**
+   - Always: sign in to the Founder dashboard, Backup, download the JSON (your CRM, invoices, payments). This does not include Auth users.
+   - Better, from a computer with the Supabase CLI installed: `supabase db dump --db-url "<connection string from Dashboard > Connect>" -f before_booking.sql` (and again with `--data-only -f before_booking_data.sql`). Keep both files privately. The connection string contains your database password: never paste it into chat.
+   - On Pro: also note the time of the latest daily backup in Dashboard, Database, Backups.
+4. **Read-only pre-flight** (paste into the SQL editor; changes nothing):
+```sql
+select to_regprocedure('public.is_admin()')        as is_admin_exists,
+       to_regprocedure('public.set_updated_at()')  as set_updated_at_exists,
+       (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname like 'bk\_%') as existing_bk_objects,
+       (select count(*) from public.clients)  as clients,
+       (select count(*) from public.invoices) as invoices;
+```
+   Expected: both functions present (not null), `existing_bk_objects = 0`. Save the clients/invoices counts: you will compare them afterwards. If `existing_bk_objects` is not 0, stop and send me the result.
+5. **Pick a quiet time.** The migrations only create new tables, so they do not lock your CRM tables, and the whole run takes seconds. Still avoid doing it while you are mid-invoice.
+
+## Apply (needs your approval for each)
+6. **Phase 1.** SQL editor, new query, paste the entire contents of `supabase/migrations/20261208_booking_multitenant.sql`, run once. Expected: "Success. No rows returned". Any error: nothing was changed (single transaction); send me the exact message and do not retry blindly.
+7. **Phase 2.** Same, with `20261209_booking_phase2.sql`.
+8. **Verify.** Paste `supabase/verify/post_apply_checks.sql` (read-only). All 10 rows must show `ok = true`. Then re-run the step 4 counts: clients and invoices must equal the saved numbers. Then Dashboard, Advisors, Security Advisor: send me what it lists (I will triage; some notes about functions callable by `anon` are intentional: only the three public booking functions).
+9. **Live isolation test** (throwaway data only): I prepare the script, you approve running it, and it removes its own data. It creates two test businesses and two test accounts, and confirms A cannot see B. Needs sign-ups to be handled first (Supabase security checklist, section B).
+
+## If something goes wrong
+| Situation | Action | Data impact |
+|---|---|---|
+| Migration errors while running | Nothing was applied. Send me the message. | none |
+| Applied, but the verify script shows a `false` | Do not open the site to the public. Send me the row. If needed, roll back (next row). | none yet (no customers) |
+| Want to remove only phase 2 | Run `supabase/rollback/20261209_booking_phase2_down.sql` | deletes phase-2 data: audit log, queued emails, invitations, consent records. Phase-1 bookings are kept |
+| Want to remove everything booking-related | Run `supabase/rollback/20261209_booking_phase2_down.sql`, then `20261208_booking_multitenant_down.sql` (the second script also removes phase 2 if it is present, per its header) | **deletes all bookings permanently.** Export first once real clients exist |
+| CRM data looks wrong | Should be impossible (proven unchanged on scratch, counts compared in step 8). Restore from the step 3 backup. On Pro the dashboard restore makes the project unavailable for a while and replaces the current state: restore into a **new** project first if you want to compare | restore replaces data since the backup |
+
+Backups do not include Edge Function secrets or Storage objects (Supabase backup documentation), so keep your own copy of anything you configure there (without writing secrets into documents).
+
+## After applying: what a visitor will see
+- The demo salon `lumen-lace` is **CLOSED** (no privacy link yet): its booking form says online booking is unavailable. That is intended. It becomes bookable only when someone sets a real https privacy link for it. **OWNER DECISION:** keep it as a closed internal demo, pause it (Founder), or delete it after your first real client. A fictional salon should never take real bookings from real people.
+- No business can take real bookings until its owner sets a privacy link (see `BUSINESS_LEGAL_INFO_REQUIRED.md`).

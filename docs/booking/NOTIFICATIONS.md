@@ -33,3 +33,7 @@ Anyone can type any email address into a booking form, so a business's notificat
 Set `BK_EMAIL_DRY_RUN=true` and call the function. It reads the queue with `bk_outbox_peek` (read-only), reports how many messages are waiting, and sends and changes nothing, however many times it runs. Tested offline against a real queue with a fake provider (`test/notify_db.test.mjs`).
 What the offline tests do NOT prove: that Resend or Brevo accept our request, that your sending domain is verified, or that mail reaches inboxes.
 Messages that fail 5 times stop being retried and stay in the queue with the last error (visible to the owner under Activity). There is no automatic alert for this yet: check Activity after the first sends.
+
+
+## Wording note
+A queue row marked `sent_at` means it was **handed to the email service**, not that it reached an inbox. There is no delivery or bounce tracking. Until a real provider is connected (see `EMAIL_PROVIDER_REQUIREMENTS.md`) nothing is sent at all; dry-run rows are not real emails.

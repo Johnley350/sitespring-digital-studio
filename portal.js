@@ -32,6 +32,15 @@ async function challenge(msg){
  c.appendChild(f);main.appendChild(c);i.focus()}
 async function security(root){
  root.replaceChildren();var m=sb.auth.mfa;root.appendChild(el('h2',{},'Account security'));var card=el('div',{class:'card'});root.appendChild(card);
+  /* Change password: owners/staff get their first password from SiteSpring, so they must be able to replace it themselves. */
+ var pw=el('form',{class:'card',novalidate:'','data-sec':'pw'});pw.appendChild(el('b',{},'Change your password'));pw.appendChild(el('p',{class:'mu'},'At least 12 characters. Use a password you use nowhere else. SiteSpring staff never need to know it.'));
+ var l1=el('label',{},'New password'),p1=el('input',{type:'password',autocomplete:'new-password',minlength:'12',maxlength:'72',required:'',name:'np'});l1.appendChild(p1);pw.appendChild(l1);
+ var l2=el('label',{},'Type it again'),p2=el('input',{type:'password',autocomplete:'new-password',minlength:'12',maxlength:'72',required:'',name:'np2'});l2.appendChild(p2);pw.appendChild(l2);pw.appendChild(el('button',{type:'submit'},'Change password'));
+ pw.addEventListener('submit',async function(e){e.preventDefault();var a=p1.value,b=p2.value;
+  if(a.length<12)return toast('Use at least 12 characters.');if(a.length>72)return toast('Use 72 characters or fewer.');if(a!==b)return toast('The two passwords do not match.');
+  var r=await sb.auth.updateUser({password:a});p1.value='';p2.value='';
+  if(r&&r.error)return toast('Password was not changed. '+(/same|different/i.test(r.error.message||'')?'Choose a password you have not used before.':'Sign out, sign in again, and retry.'));toast('Password changed.')});
+ root.appendChild(pw);
  if(!m){card.appendChild(el('p',{},'Two-factor sign-in is not available in this browser session.'));return}
  var fl=await m.listFactors(),on=fl&&fl.data&&(fl.data.totp||[]).some(function(x){return x.status==='verified'});
  if(on){card.appendChild(el('p',{},'Two-factor sign-in is ON for your account. You will be asked for a code from your authenticator app each time you sign in.'));card.appendChild(el('p',{class:'mu'},'Lost your phone? Contact SiteSpring to reset it.'));return}

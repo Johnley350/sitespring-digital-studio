@@ -375,11 +375,20 @@ begin
   vk := public.bk__visitor_key(b.id);
   if vk is not null and not public.bk__hit(vk, b.max_requests_per_ip_hour) then raise exception 'RATE_LIMITED' using errcode='P0001'; end if;
   if not public.bk__hit('biz:' || b.id::text, b.max_requests_per_hour) then raise exception 'BOOKING_BUSY' using errcode='P0001'; end if;
-  insert into public.bk_appointments (business_id, service_id, service_name, price_text, duration_min, appt_date, start_time,
-                                      customer_name, customer_email, customer_phone, notes, consent_at, consent_version)
-  values (b.id, svc.id, svc.name, svc.price_text, svc.duration_min, p_date, p_time, btrim(p_name), em, btrim(p_phone), nullif(btrim(coalesce(p_notes,'')),''),
-          case when coalesce(p_consent, false) then now() end, case when coalesce(p_consent, false) then b.notice_version end)
-  returning * into r;
+  -- The reference code is 8 random hex characters (about 4 billion values). Two bookings can, very rarely, draw the same one;
+  -- the unique constraint then refuses the second. Retry with a fresh code instead of showing the customer an error.
+  for attempt in 1..5 loop
+    begin
+      insert into public.bk_appointments (business_id, service_id, service_name, price_text, duration_min, appt_date, start_time,
+                                          customer_name, customer_email, customer_phone, notes, consent_at, consent_version)
+      values (b.id, svc.id, svc.name, svc.price_text, svc.duration_min, p_date, p_time, btrim(p_name), em, btrim(p_phone), nullif(btrim(coalesce(p_notes,'')),''),
+              case when coalesce(p_consent, false) then now() end, case when coalesce(p_consent, false) then b.notice_version end)
+      returning * into r;
+      exit;
+    exception when unique_violation then
+      if attempt = 5 then raise; end if;
+    end;
+  end loop;
   return jsonb_build_object('ref_code', r.ref_code, 'status', r.status, 'business', b.name, 'service', r.service_name, 'price', r.price_text,
                             'date', r.appt_date, 'time', r.start_time, 'duration_min', r.duration_min);
 end $f$;

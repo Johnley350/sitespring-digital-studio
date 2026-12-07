@@ -39,3 +39,8 @@ Nothing below has been done. Each numbered item that changes the live database, 
 ## G. What I recommend before selling widely
 - Email verification of the customer's address and a CAPTCHA (Cloudflare Turnstile has a free plan). Both need external accounts and a small follow-up build.
 - A written agreement with each client about data responsibility (they are the data owner; SiteSpring hosts it). Have a lawyer review.
+
+
+## Launch-prep documents (7 Dec 2026)
+Read in this order: `FINAL_LAUNCH_REPORT.md`, `PRODUCTION_APPLY_RUNBOOK.md`, `SUPABASE_SECURITY_CHECKLIST.md`, `BUSINESS_LEGAL_INFO_REQUIRED.md`, `EMAIL_PROVIDER_REQUIREMENTS.md`, `MERGE_AND_DEPLOY_CHECKLIST.md`.
+New owner tools: change password (Security tab) and one-customer data download (Privacy tab). After the merge the demo salon is wired to the real database and stays closed until a real privacy link is set.
