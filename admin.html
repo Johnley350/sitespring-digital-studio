@@ -34,6 +34,7 @@ dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);colo
 <script src="booking-admin.js"></script>
 <script src="booking-manage.js"></script>
 <script src="pay-config.js"></script>
+<script src="invoice-split.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -108,7 +109,8 @@ return`<div class="card wrap"><b>Recent activity</b><table>`+(ev.slice(0,8).map(
 const PAYAPI=()=>((window.SITESPRING_PAYMENTS_CONFIG||{}).apiBase||'');
 async function payLink(id){const i=(C.invoices||[]).find(x=>x.id===id);if(!i||!i.pay_token)return;const u=new URL('pay.html?t='+i.pay_token,location.href).href;try{await navigator.clipboard.writeText(u);toast('Pay link copied. Anyone with it can pay this invoice, so send it only to the customer.')}catch(e){prompt('Copy this pay link:',u)}}
 async function splitInvoice(id){const i=(C.invoices||[]).find(x=>x.id===id);if(!i||i.status!=='draft'||Number(i.amount)<=0)return;
-const total=Math.round(Number(i.amount)*100),dep=Math.round(total*25/100),bal=total-dep;
+let sp;try{sp=SiteSpringInvoiceSplit.splitAmounts(Math.round(Number(i.amount)*100),25)}catch(e){return toast('Cannot split this invoice: '+e.message)}
+const total=sp.totalCents,dep=sp.depositCents,bal=sp.balanceCents;
 if(!confirm('Split draft '+i.invoice_number+' ('+money(total/100)+') into a 25% deposit of '+money(dep/100)+' (this invoice) and a new draft balance invoice of '+money(bal/100)+'? Both stay drafts until you send them.'))return;
 const r1=await sb.from('invoices').update({amount:dep/100,kind:'deposit',description:((i.description||'')+' (25% deposit)').trim()}).eq('id',id).eq('status','draft');
 if(r1.error)return toast('Could not split: '+r1.error.message);
