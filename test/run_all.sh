@@ -24,6 +24,7 @@ run "browser: per-business booking page + mobile" python3 test/browser/book_page
 run "browser: error/empty/loading states" python3 test/browser/states.py
 run "browser: booking deposits (pay page, widget, refund screen)" python3 test/browser/payments_ui.py
 run "SQL: post-apply verification script on fresh install" bash test/sql/run_verify.sh
+run "SQL: CRM prospects/quotes migration (20261207) apply, verify, security" bash test/sql/crm_apply_test.sh
 run "browser: phone-width audit (no overflow, all screens)" python3 test/browser/mobile_overflow.py
 run "end-to-end: real widget + real SQL functions" bash test/e2e/run.sh
 run "deployment smoke test against local server" bash -c '(python3 -m http.server 8798 >/dev/null 2>&1 & echo $! >/tmp/smk.pid); sleep 1; bash scripts/smoke_test.sh http://localhost:8798; rc=$?; kill $(cat /tmp/smk.pid); exit $rc'
