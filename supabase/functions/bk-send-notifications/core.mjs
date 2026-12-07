@@ -28,9 +28,9 @@ export function senderFromEnv(env, fetchFn = fetch) {
 
 /** One run. claim(limit) -> rows; mark(id, ok, error); send({to,subject,text}); sentLast24h() -> number.
  *  dryRun: nothing is sent and nothing is marked (rows stay queued). dailyCap protects free-plan limits. */
-export async function runBatch({ claim, mark, send, sentLast24h, dryRun = false, dailyCap = 90, batch = 20 }) {
+export async function runBatch({ claim, peek, mark, send, sentLast24h, dryRun = false, dailyCap = 90, batch = 20 }) {
   const out = { claimed: 0, sent: 0, failed: 0, skipped: 0, capped: false, dryRun };
-  if (dryRun) { const rows = await claim(batch); out.claimed = rows.length; out.skipped = rows.length; return out; }   // claim only locks for 5 minutes
+  if (dryRun) { if (typeof peek !== 'function') throw new Error('dry run needs a read-only peek (claim would use up send attempts)'); const rows = await peek(batch); out.claimed = rows.length; out.skipped = rows.length; return out; }   
   const used = await sentLast24h(); let room = Math.max(0, dailyCap - used);
   if (room === 0) { out.capped = true; return out; }
   const rows = await claim(Math.min(batch, room)); out.claimed = rows.length;

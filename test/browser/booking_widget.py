@@ -29,7 +29,7 @@ class Mock:
             if s.mode=='disabled': return route.fulfill(headers=H,body=json.dumps({'business':{'slug':body['p_business'],'name':'X','timezone':'America/New_York','enabled':False,'horizon_days':60},'services':[],'hours':[]}))
             if s.mode=='nocat': return route.fulfill(headers=H,body='null')
             if body['p_business']=='bella-barbers': return route.fulfill(headers=H,body=json.dumps({'business':{'slug':'bella-barbers','name':'Bella Barbers','timezone':'America/Chicago','enabled':True,'horizon_days':30,'slot_minutes':30},'services':[{'category':'Cuts','name':'Haircut','price':'$30','duration_min':60},{'category':'Cuts','name':'Beard trim','price':'$15','duration_min':30}],'hours':[]}))
-            return route.fulfill(headers=H,body=json.dumps({'business':{'slug':body['p_business'],'name':'Lumen & Lace Salon (demo)','timezone':'America/New_York','enabled':True,'horizon_days':60,'slot_minutes':30},'services':[],'hours':[]}))
+            return route.fulfill(headers=H,body=json.dumps({'business':{'slug':body['p_business'],'name':'Lumen & Lace Salon (demo)','timezone':'America/New_York','enabled':True,'horizon_days':60,'slot_minutes':30},'services':[{'category':'Hair','name':"Women's cut & style",'price':'$45','duration_min':60}],'hours':[]}))
         if fn=='bk_available_slots':
             if s.mode=='slots_fail': return route.abort()
             if body['p_date']==SUN: return route.fulfill(headers=H,body='[]')
@@ -98,8 +98,8 @@ with sync_playwright() as p:
     pg=page('ok'); pick(pg); fill(pg); pg.check('#slots .slot >> nth=0 >> input'); pg.m.mode='offline'; pg.click('#submit'); pg.wait_for_selector('#result:not([hidden])'); t=pg.inner_text('#result')
     ok('network failure on submit: honest uncertainty, no confirmation',('could not confirm' in t) and 'Reference' not in t and 'received: your' not in t,t)
     # function missing (migration not applied)
-    pg=page('nofn'); pick(pg); ok('backend not set up: availability says booking unavailable, nothing can be submitted','not available' in pg.inner_text('#slots') and pg.locator('#slots input').count()==0,pg.inner_text('#slots'))
-    fill(pg); ok('backend not set up: submit button disabled, nothing can be sent',pg.is_disabled('#submit') and not [x for x in pg.m.calls if x[0]=='bk_request_appointment'])
+    pg=page('nofn'); pg.wait_for_function('document.querySelector("#slots-msg, #slots").textContent.includes("not available")') if False else pg.wait_for_timeout(600); ok('backend not set up: availability says booking unavailable, nothing can be submitted','not available' in pg.inner_text('#slots') and pg.locator('#slots input').count()==0,pg.inner_text('#slots'))
+    ok('backend not set up: every field and the submit button are disabled, nothing can be sent',pg.is_disabled('#submit') and pg.is_disabled('[name=service]') and pg.is_disabled('[name=name]') and not [x for x in pg.m.calls if x[0]=='bk_request_appointment'])
     pg=page('disabled'); ok('business booking switched off: unavailable message, submit disabled',pg.is_disabled('#submit') and 'not available' in pg.inner_text('#slots'),pg.inner_text('#slots'))
     pg=page('nocat'); ok('unknown/paused business: unavailable, submit disabled',pg.is_disabled('#submit') and 'not available' in pg.inner_text('#slots'))
     # availability fetch failure

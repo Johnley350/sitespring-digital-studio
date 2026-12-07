@@ -26,6 +26,7 @@ Deno.serve(async (req) => {
   try { send = dryRun ? async () => {} : senderFromEnv(Deno.env.toObject()); } catch { return new Response(JSON.stringify({ error: 'email provider is not configured' }), { status: 503 }); }
   const result = await runBatch({
     dryRun, dailyCap: Number(Deno.env.get('BK_EMAIL_DAILY_CAP') || 90), send,
+    peek: async (n: number) => { const r = await sb.rpc('bk_outbox_peek', { p_limit: n }); if (r.error) throw new Error(r.error.message); return r.data || []; },
     claim: async (n: number) => { const r = await sb.rpc('bk_outbox_claim', { p_limit: n }); if (r.error) throw new Error(r.error.message); return r.data || []; },
     mark: async (id: string, ok: boolean, err?: string) => { await sb.rpc('bk_outbox_mark', { p_id: id, p_ok: ok, p_error: err ?? null }); },
     sentLast24h: async () => { const r = await sb.from('bk_outbox').select('id', { count: 'exact', head: true }).gte('sent_at', new Date(Date.now() - 864e5).toISOString()); return r.count || 0; },

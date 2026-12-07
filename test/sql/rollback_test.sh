@@ -33,4 +33,8 @@ $P -f "$R2" >/dev/null 2>&1; chk "scenario 2: second run is harmless" "$?" "0"
 $P -f "$M" >/dev/null 2>&1; chk "scenario 2: re-running phase 1 restores its functions" "$($P -c "select count(*) from pg_proc where proname='bk_request_appointment' and pronargs=8")" "1"
 $P -f "$M2" >/dev/null 2>&1; chk "scenario 2: phase 2 can be re-applied" "$($P -c "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname like 'bk\_%' and c.relkind='r'")" "9"
 $P -f "$R" >/dev/null 2>&1; chk "scenario 3: full rollback removes phase 1 AND 2" "$($P -c "select (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname like 'bk\_%')+(select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like 'bk\_%')")" "0"
+# --- scenario 4: re-running phase 1 over phase 2 must be refused (it would restore the unprotected request function)
+$P -f "$M" >/dev/null 2>&1; $P -f "$M2" >/dev/null 2>&1
+$P -f "$M" >/dev/null 2>&1; RC=$?; chk "scenario 4: phase 1 refuses to run over phase 2" "$([ $RC -ne 0 ] && echo refused || echo ran)" "refused"
+chk "scenario 4: the protected 9-argument request function is still the only one" "$($P -c "select count(*)||'/'||max(pronargs) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='bk_request_appointment'")" "1/9"
 [ $fail = 0 ] && echo "ROLLBACK TEST: ALL PASS" || { echo "ROLLBACK TEST: FAILURES"; exit 1; }

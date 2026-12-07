@@ -85,6 +85,14 @@ with sync_playwright() as p:
     ok('no direct table writes to bk_appointments (RPC only)',not [l for l in log(pg) if l.get('table')=='bk_appointments' and l.get('op') in ('insert','update','delete','upsert')])
     ok('no page errors',not pg.errs,pg.errs)
     pg=new(True,390);go(pg,'bookings');pg.click('button[data-bk=filter][data-s=all]');ok('mobile 390: bookings view does not overflow horizontally',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    pg=new();go(pg,'bookings')
+    L=[c for c in log(pg) if c.get('table')=='bk_appointments' and ('or' in c or 'limit' in c)]
+    ok('scale: bookings are loaded as a bounded window (recent + pending), newest first, with an explicit 1000-row limit',any('status.eq.pending' in str(c.get('or')) for c in L) and any(c.get('limit')==1000 for c in L),L)
+    ok('scale: a period selector exists and waiting requests are always shown',pg.locator('select[data-bk=win]').count()==1 and 'Waiting requests are always shown' in pg.inner_text('#main'))
+    pg.select_option('select[data-bk=win]','0');pg.wait_for_timeout(300)
+    L2=[c for c in log(pg) if c.get('table')=='bk_appointments' and 'or' in c]
+    ok('scale: "all time" drops the date window',len(L2)==len([c for c in L if 'or' in c]))
+    ok('scale: no truncation warning when fewer than 1000 rows','Only the newest' not in pg.inner_text('#main'))
     br.close()
 print(sum(res),'/',len(res))
 sys.exit(0 if all(res) else 1)

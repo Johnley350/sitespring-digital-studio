@@ -9,7 +9,7 @@ Nothing below has been done. Each numbered item that changes the live database, 
 
 ## B. Database (Founder approval for EACH)
 4. **Apply `supabase/migrations/20261208_booking_multitenant.sql`** (creates the booking tables, Lumen & Lace demo business). Additive. It touches no CRM/invoice/payment/PayPal object (proven by the fingerprint test).
-5. **Apply `supabase/migrations/20261209_booking_phase2.sql`.** Additive. Replaces three phase-1 functions (public catalog, request, slot calculation) and adds the Founder overview function and two indexes.
+5. **Apply `supabase/migrations/20261209_booking_phase2.sql`** (always AFTER step 4, never the reverse; phase 1 now refuses to run over phase 2). Additive. Replaces three phase-1 functions (public catalog, request, slot calculation) and adds the Founder overview function and two indexes.
 6. **Live isolation test** with throwaway data: create two test businesses and two test users, confirm A cannot see B's bookings, then remove the test data. (I will run this with you; it needs 4 and 5 first.)
 7. **Rollback if needed:** `supabase/rollback/` (phase 2 only, or everything). Both permanently delete booking data: export first once real clients exist.
 

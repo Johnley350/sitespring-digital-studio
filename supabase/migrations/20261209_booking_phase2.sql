@@ -180,6 +180,12 @@ language sql security definer set search_path to '' as $f$
   where o.id in (select id from public.bk_outbox where sent_at is null and attempts < 5 and (locked_until is null or locked_until < now())
                  order by created_at limit greatest(1, least(coalesce(p_limit, 20), 100)) for update skip locked)
   returning o.* $f$;
+-- Dry-run support: look at the queue WITHOUT consuming attempts or locking (claim would burn one attempt per look,
+-- so five dry runs would have made every queued message permanently unsendable).
+create or replace function public.bk_outbox_peek(p_limit integer default 20) returns setof public.bk_outbox
+language sql stable security definer set search_path to '' as $f$
+  select o.* from public.bk_outbox o where o.sent_at is null and o.attempts < 5 and (o.locked_until is null or o.locked_until < now())
+  order by o.created_at limit greatest(1, least(coalesce(p_limit, 20), 100)) $f$;
 create or replace function public.bk_outbox_mark(p_id uuid, p_ok boolean, p_error text default null) returns void
 language sql security definer set search_path to '' as $f$
   update public.bk_outbox set sent_at = case when p_ok then now() end, locked_until = null, last_error = case when p_ok then null else left(coalesce(p_error, 'error'), 300) end where id = p_id $f$;
@@ -450,7 +456,7 @@ grant select on public.bk_audit_log, public.bk_outbox to authenticated;
 grant select (id, business_id, role, label, created_at, expires_at, used_at) on public.bk_invites to authenticated;     -- never the code hash
 grant delete on public.bk_invites to authenticated;
 revoke all on function public.bk__diff(jsonb,jsonb), public.bk__audit_trg(), public.bk__hit(text,integer), public.bk__visitor_key(uuid), public.bk__clean1(text),
-  public.bk__notify_trg(), public.bk_outbox_claim(integer), public.bk_outbox_mark(uuid,boolean,text), public.bk__make_invite(uuid,text,text,integer),
+  public.bk__notify_trg(), public.bk_outbox_claim(integer), public.bk_outbox_peek(integer), public.bk_outbox_mark(uuid,boolean,text), public.bk__make_invite(uuid,text,text,integer),
   public.bk_create_invite(uuid,text,text,integer), public.bk_claim_invite(text,text), public.bk_remove_staff(uuid,uuid),
   public.bk_admin_create_business(text,text,text,integer,jsonb,jsonb,text), public.bk_admin_overview(), public.bk__erase(uuid,text,text,integer),
   public.bk_erase_customer(uuid,text), public.bk_anonymize_old(uuid,integer), public.bk_housekeeping(integer),
@@ -461,5 +467,5 @@ grant execute on function public.bk_create_invite(uuid,text,text,integer), publi
   public.bk_admin_create_business(text,text,text,integer,jsonb,jsonb,text), public.bk_erase_customer(uuid,text), public.bk_anonymize_old(uuid,integer) to authenticated;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
-    grant execute on function public.bk_outbox_claim(integer), public.bk_outbox_mark(uuid,boolean,text), public.bk_housekeeping(integer) to service_role;
+    grant execute on function public.bk_outbox_claim(integer), public.bk_outbox_peek(integer), public.bk_outbox_mark(uuid,boolean,text), public.bk_housekeeping(integer) to service_role;
   end if; end $$;

@@ -28,3 +28,8 @@ The sender stops at `BK_EMAIL_DAILY_CAP` (default 90 a day) so a flood cannot ex
 
 ## Abuse to know about
 Anyone can type any email address into a booking form, so a business's notification could email a stranger "we received your request". Limits: 3 pending requests per email per business, 6 requests per hour per visitor, 60 per hour per business, 90 emails a day from the sender. Email verification (customer clicks a link before the request counts) is the proper fix and is listed as a follow-up.
+
+## Dry run (safe rehearsal)
+Set `BK_EMAIL_DRY_RUN=true` and call the function. It reads the queue with `bk_outbox_peek` (read-only), reports how many messages are waiting, and sends and changes nothing, however many times it runs. Tested offline against a real queue with a fake provider (`test/notify_db.test.mjs`).
+What the offline tests do NOT prove: that Resend or Brevo accept our request, that your sending domain is verified, or that mail reaches inboxes.
+Messages that fail 5 times stop being retried and stay in the queue with the last error (visible to the owner under Activity). There is no automatic alert for this yet: check Activity after the first sends.

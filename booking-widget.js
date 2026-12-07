@@ -36,7 +36,7 @@ function fdate(d){var p=d.split('-'),x=new Date(+p[0],+p[1]-1,+p[2]);return x.to
 function horizon(){return(cat&&cat.business&&cat.business.horizon_days)||60}
 function note(txt){slots.replaceChildren();var p=document.createElement('p');p.className='fine';p.id='slots-msg';p.textContent=txt;slots.appendChild(p)}
 function setErr(n,m){var e=$('#e-'+n);if(e)e.textContent=m}
-function unavailable(){note('Online booking is not available right now. Nothing can be submitted. Please call us instead.');slotOK=false;sub.disabled=true}
+function unavailable(){note('Online booking is not available right now. Nothing can be submitted. Please call us instead.');slotOK=false;sub.disabled=true;Array.prototype.forEach.call(f.elements,function(e){e.disabled=true})}
 var cbox=null;
 function consentRequired(){return!(cat&&cat.business&&cat.business.require_consent===false)}
 /* Consent checkbox: uses markup already on the page (name="consent"), or adds one when the business requires it. The privacy link comes from the business's own settings. */
@@ -54,7 +54,7 @@ function setRange(){dt.min=today();dt.max=addDays(dt.min,horizon())}
 function init(){
  setRange();
  rpc('bk_public_catalog',{p_business:biz}).then(function(c){
-  if(!c||!c.business||!c.business.enabled)return unavailable();
+  if(!c||!c.business||!c.business.enabled||!Array.isArray(c.services)||!c.services.length)return unavailable();
   cat=c;tz=c.business.timezone;setRange();consentUI();
   if(svc.options.length<=1&&c.services.length){var og={};c.services.forEach(function(s){var g=og[s.category];if(!g){g=og[s.category]=document.createElement('optgroup');g.label=s.category;svc.appendChild(g)}
     var o=document.createElement('option');o.value=s.name;o.textContent=s.name+' ('+s.price+')';g.appendChild(o)})}

@@ -16,6 +16,14 @@
 --  * Audit: every status change / reschedule records WHO did it (status_changed_by = the signed-in user, taken from the login, never from input).
 
 -- ---------- tables ----------
+-- SAFETY: this file creates the OLDER (phase 1) versions of several functions. Running it after phase 2 would silently
+-- put back a request function without consent and spam limits. So it refuses to run once phase 2 is installed.
+do $$ begin
+  if to_regclass('public.bk_audit_log') is not null then
+    raise exception 'Phase 2 (20261209) is already installed. Do not re-run phase 1: it would replace newer functions. Use the phase-2 rollback first if you really need to start over.';
+  end if;
+end $$;
+
 create table if not exists public.bk_businesses (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'),

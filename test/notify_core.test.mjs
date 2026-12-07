@@ -8,6 +8,7 @@ const row = (id, over = {}) => ({ id, to_email: `c${id}@example.test`, subject: 
 function world(rows, { used = 0, failOn = [] } = {}) {
   const w = { rows, marks: [], sent: [], used, claims: [] };
   w.claim = async (n) => { w.claims.push(n); return w.rows.slice(0, n); };
+  w.peeks = []; w.peek = async (n) => { w.peeks.push(n); return w.rows.slice(0, n); };
   w.mark = async (id, ok, err) => { w.marks.push({ id, ok, err }); };
   w.send = async (m) => { if (failOn.includes(m.to)) throw new Error('provider 500'); w.sent.push(m); };
   w.sentLast24h = async () => w.used;
@@ -31,6 +32,7 @@ test('daily cap: stops when the free-plan allowance is used and claims no more t
 test('dry run sends nothing and marks nothing', async () => {
   const w = world([row(1), row(2)]); const r = await runBatch({ ...w, dryRun: true });
   assert.equal(w.sent.length, 0); assert.equal(w.marks.length, 0); assert.equal(r.dryRun, true);
+  assert.equal(w.claims.length, 0, 'a dry run must not claim (claiming uses up send attempts)'); assert.equal(w.peeks.length, 1);
 });
 test('bad recipient or header-injection subject is refused, never sent', async () => {
   const w = world([row(1, { to_email: 'a@b.test, evil@x.test' }), row(2, { to_email: 'x@y.test', subject: 'Hi\r\nBcc: evil@x.test' }), row(3, { to_email: 'not-an-email' }), row(4)]);
@@ -57,4 +59,9 @@ test('no provider configured: refuses (nothing can be sent by accident)', () => 
   assert.throws(() => senderFromEnv({}), /NOT_CONFIGURED/); assert.throws(() => senderFromEnv({ BK_EMAIL_PROVIDER: 'resend' }), /NOT_CONFIGURED/);
   assert.throws(() => senderFromEnv({ BK_EMAIL_PROVIDER: 'smtp', BK_EMAIL_API_KEY: 'k', BK_EMAIL_FROM: 'a@b.test' }), /NOT_CONFIGURED/);
   assert.equal(typeof senderFromEnv({ BK_EMAIL_PROVIDER: 'Brevo', BK_EMAIL_API_KEY: 'k', BK_EMAIL_FROM: 'a@b.test' }), 'function');
+});
+test('dry run refuses to run without a read-only peek', async () => {
+  const w = world([row(1)]); delete w.peek;
+  await assert.rejects(() => runBatch({ ...w, dryRun: true }), /peek/);
+  assert.equal(w.claims.length, 0);
 });

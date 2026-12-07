@@ -43,3 +43,13 @@ Findings and what was done:
 | 5 | Owners can set their own notification address, so a malicious or careless owner could point emails at a third party. | Accepted: bounded by the daily cap and per-business limits, only about that owner's own customers' requests, no customer details beyond the subject. |
 | 6 | The audit log is never trimmed. | Intentional for evidence. Size is small (one row per change). Owner decision on retention. |
 No finding allowed one business to read or change another's data. Tests that failed when each protection was removed (mutation checks) are listed in `test/README.md`.
+
+## Phase 3 review log (7 December 2026)
+| # | Finding | Severity | Action |
+|---|---|---|---|
+| 7 | **Dry runs used up send attempts.** The sender's dry-run mode called the same function as a real run, which counts one attempt per look. Five dry runs (a scheduler every 5 minutes does that in 25 minutes) would have made every queued email permanently unsendable. | High for launch, found before any use | New read-only `bk_outbox_peek`; dry run refuses to run without it. Tested against a real queue: seven dry runs change nothing. |
+| 8 | **The bookings screen silently lost the newest bookings.** It loaded every appointment oldest-first, and the Supabase API stops at 1000 rows, so a busy business (or the Founder with several clients) would stop seeing new requests with no error. | High at scale | Loads a bounded window (last 60 days onward, plus every waiting request), newest first, with an explicit limit, a period selector and a visible warning when cut. |
+| 9 | **Re-running the phase 1 file after phase 2 would reinstall the old request function** (no consent, no spam limits), still callable by the public. | Medium (operator error) | Phase 1 now refuses to run when phase 2 is installed. Tested. |
+| 10 | A business with no services published showed a form that could not work. | Low | The widget now shows the "not available, please call" message and disables every field. |
+| 11 | The booking page showed a blank box while loading. | Low | "Loading booking form..." message. |
+Also verified in phase 3: all 42 status changes (6 starting states x 7 targets) behave exactly as documented; finished bookings can never be reopened.

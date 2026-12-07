@@ -12,16 +12,20 @@ function err(e){return MSG[e&&e.message]||('Could not complete: '+((e&&e.message
 /* Pure helpers (also used by the dashboard KPI) */
 function kpis(a){var t=today();return{pending:a.filter(function(x){return x.status==='pending'}).length,upcoming:a.filter(function(x){return(x.status==='approved'||x.status==='rescheduled')&&x.appt_date>=t}).length}}
 function mount(root,o){
- var sb=o.sb,toast=o.toast||function(){},S={biz:[],mem:{},rows:[],f:'pending',b:'all',ok:null,msg:''};
+ var sb=o.sb,toast=o.toast||function(){},LIMIT=1000,S={biz:[],mem:{},rows:[],f:'pending',b:'all',ok:null,msg:'',win:60,cut:false};
  function role(id){return S.mem[id]||(o.founder?'founder':'')}
  function canOwn(id){var r=role(id);return r==='owner'||r==='founder'}
  async function load(){
   var b=await sb.from('bk_businesses').select('id,slug,name,timezone,status,booking_enabled,capacity,slot_minutes,lead_minutes,horizon_days').order('name');
   if(b.error){S.ok=false;S.msg=b.error.message;return paint()}
   var m=await sb.from('bk_members').select('business_id,role');S.mem={};(m.data||[]).forEach(function(x){S.mem[x.business_id]=x.role});
-  var a=await sb.from('bk_appointments').select('*').order('appt_date').order('start_time');
+  /* Never load everything: the API silently stops at 1000 rows, which (oldest first) would hide the NEWEST bookings. Load a window of
+     recent and future bookings plus every pending request, newest first, with an explicit limit, and say so when it is cut. */
+  var q=sb.from('bk_appointments').select('*');
+  if(S.win>0){var c=new Date(Date.now()-S.win*864e5),cut=c.getFullYear()+'-'+String(c.getMonth()+1).padStart(2,'0')+'-'+String(c.getDate()).padStart(2,'0');q=q.or('appt_date.gte.'+cut+',status.eq.pending')}
+  var a=await q.order('appt_date',{ascending:false}).order('start_time',{ascending:false}).limit(LIMIT);
   if(a.error){S.ok=false;S.msg=a.error.message;return paint()}
-  S.biz=b.data;S.rows=a.data;S.ok=true;if(S.b!=='all'&&!S.biz.some(function(x){return x.id===S.b}))S.b='all';if(S.biz.length===1)S.b=S.biz[0].id;
+  S.biz=b.data;S.rows=a.data;S.cut=a.data.length>=LIMIT;S.ok=true;if(S.b!=='all'&&!S.biz.some(function(x){return x.id===S.b}))S.b='all';if(S.biz.length===1)S.b=S.biz[0].id;
   if(o.onData)o.onData(S.rows);paint()}
  function name(id){var x=S.biz.filter(function(y){return y.id===id})[0];return x?x.name:''}
  function paint(){
@@ -36,6 +40,7 @@ function mount(root,o){
   if(S.b!=='all'){var b=S.biz.filter(function(x){return x.id===S.b})[0];
    h+='<div class="card"><b>'+esc(b.name)+'</b> &middot; online booking is <b>'+(b.status!=='active'?'PAUSED by SiteSpring':b.booking_enabled?'ON':'OFF')+'</b> &middot; '+esc(b.capacity)+' at a time &middot; '+esc(b.timezone)+' &middot; your role: '+esc(role(b.id)||'?')+
     (canOwn(b.id)&&b.status==='active'?' <button class="g" data-bk="toggle" data-id="'+esc(b.id)+'">'+(b.booking_enabled?'Turn online booking OFF':'Turn online booking ON')+'</button>':'')+'</div>'}
+  h+='<div class="card"><label>Show bookings from <select data-bk="win">'+[[30,'the last 30 days onward'],[60,'the last 60 days onward'],[365,'the last year onward'],[0,'all time (can be slow)']].map(function(w){return'<option value="'+w[0]+'"'+(S.win===w[0]?' selected':'')+'>'+w[1]+'</option>'}).join('')+'</select></label> <span class="mu">Waiting requests are always shown.</span></div>'+(S.cut?'<div class="note">Only the newest '+LIMIT+' bookings are shown. Choose a shorter period to see them all.</div>':'');
   h+='<div class="card">'+['all'].concat(ST).map(function(s){return'<button class="g'+(S.f===s?' on':'')+'" data-bk="filter" data-s="'+s+'">'+s+' ('+(s==='all'?a.length:cnt(s))+')</button>'}).join(' ')+'</div>';
   h+='<div class="card wrap"><table><tr class="hd"><th>ref</th>'+(multi?'<th>business</th>':'')+'<th>when</th><th>service</th><th>customer</th><th>status</th><th>notes</th><th></th></tr>';
   h+=rows.length?rows.map(function(x){var open=x.status==='pending'||x.status==='approved'||x.status==='rescheduled',live=x.status==='approved'||x.status==='rescheduled';
@@ -66,7 +71,7 @@ function mount(root,o){
   if(r.error||!r.data||!r.data.length)return toast('Could not change booking setting.');toast('Online booking '+(on?'ON':'OFF'));await load()}
  root.addEventListener('click',function(e){var b=e.target.closest('[data-bk]');if(!b)return;var k=b.dataset.bk;
   if(k==='set')setStatus(b.dataset.id,b.dataset.s);else if(k==='res')resched(b.dataset.id);else if(k==='filter'){S.f=b.dataset.s;paint()}else if(k==='toggle')toggle(b.dataset.id)});
- root.addEventListener('change',function(e){if(e.target.dataset&&e.target.dataset.bk==='biz'){S.b=e.target.value;paint()}});
+ root.addEventListener('change',function(e){if(e.target.dataset&&e.target.dataset.bk==='biz'){S.b=e.target.value;paint()}else if(e.target.dataset&&e.target.dataset.bk==='win'){S.win=+e.target.value;S.ok=null;paint();load()}});
  paint();load();return{reload:load}}
 window.BKAdmin={mount:mount,kpis:kpis,t12:t12};
 })();

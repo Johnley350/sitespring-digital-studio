@@ -370,3 +370,23 @@ begin
   perform t.as_user(t.c('p2oa')); perform t.rec('OVERVIEW: an owner is refused', t.err('select public.bk_admin_overview()') like '%FORBIDDEN%'); reset role;
   perform t.rec('OVERVIEW: anon cannot call it', not has_function_privilege('anon','public.bk_admin_overview()','execute'));
 end $$;
+
+-- ===== P12. Status transition matrix (every from -> to pair) =====
+do $$ declare B uuid; S uuid; f text; tt text; aid uuid; allowed boolean; got boolean; bad int := 0; n int := 0; i int := 0; owner text; r text;
+begin
+  select b2.id into B from public.bk_businesses b2 where b2.slug = 'p2-alpha'; select s2.id into S from public.bk_services s2 where s2.business_id = B limit 1;
+  owner := null;
+  foreach f in array array['pending','approved','rescheduled','rejected','cancelled','completed'] loop
+    foreach tt in array array['pending','approved','rejected','cancelled','completed','rescheduled','bogus'] loop
+      i := i + 1;
+      insert into public.bk_appointments(business_id,service_id,service_name,price_text,duration_min,appt_date,start_time,customer_name,customer_email,customer_phone,status)
+        values (B,S,'Cut','$1',30,now()::date + 40 + (i % 20), '09:00'::time + (i/20) * interval '30 minutes','Matrix','m'||i||'@x.test','5551234567',f) returning bk_appointments.id into aid;
+      allowed := (f = 'pending' and tt in ('approved','rejected','cancelled')) or (f in ('approved','rescheduled') and tt in ('approved','completed','cancelled'));
+      perform t.as_user(t.c('p2oa'));
+      begin perform public.bk_admin_set_status(aid, tt); got := true; exception when others then got := false; end;
+      reset role;
+      n := n + 1; if got <> allowed then bad := bad + 1; r := coalesce(r,'') || f || '->' || tt || ' '; end if;
+    end loop;
+  end loop;
+  perform t.rec('TRANSITIONS: all '||n||' from/to pairs behave exactly as documented (wrong: '||coalesce(r,'none')||')', bad = 0);
+end $$;

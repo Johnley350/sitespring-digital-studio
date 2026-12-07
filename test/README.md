@@ -12,3 +12,9 @@ Run everything: `PGHOST=<dir> PGPORT=5544 PGUSER=postgres test/run_all.sh` (need
 ## Mutation checks (tests proven able to fail)
 Each of these was broken on purpose in a scratch copy and the suites failed as they should: no visitor throttle, owner allowed to invite owners, invitation claim not rate limited, audit log containing an email address, email queue leaking an internal note, consent not checked, anon allowed to claim an invitation, widget accepting a `javascript:` privacy link, a full rollback missing a new function.
 Known weakness: the "slot lookup stays fast" test cannot tell the old query from the new one at 30,000 rows (both take about 1 ms).
+
+## Phase 3 additions
+- `notify_db.test.mjs`: real sender logic + real queue functions on a scratch PostgreSQL, fake provider (dry runs, cap, retries, no secrets stored, sender functions closed to anon/signed-in users).
+- `browser/states.py`: loading, error and empty states of the booking page and widget (catalog down, no services, availability down, no free times, double click, network drop, each error code).
+- `sql/phase2.sql` P12: all 42 status transitions. `sql/rollback_test.sh` scenario 4: phase 1 refuses to run over phase 2.
+- `browser/admin_bookings.py`: bounded loading window and period selector.
