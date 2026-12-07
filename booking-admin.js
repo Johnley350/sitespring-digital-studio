@@ -21,7 +21,8 @@ function mount(root,o){bkAutoLabel(root);
  async function load(){
   var b=await sb.from('bk_businesses').select('id,slug,name,timezone,status,booking_enabled,capacity,slot_minutes,lead_minutes,horizon_days').order('name');
   if(b.error){S.ok=false;S.msg=b.error.message;return paint()}
-  var m=await sb.from('bk_members').select('business_id,role');S.mem={};(m.data||[]).forEach(function(x){S.mem[x.business_id]=x.role});
+  /* An owner can read EVERY member row of their business (team tab), so keep only MY rows; otherwise a staff row overwrites the owner's. */
+  var m=await sb.from('bk_members').select('business_id,user_id,role');S.mem={};(m.data||[]).forEach(function(x){if(o.userId&&x.user_id===o.userId)S.mem[x.business_id]=x.role});
   /* Never load everything: the API silently stops at 1000 rows, which (oldest first) would hide the NEWEST bookings. Load a window of
      recent and future bookings plus every pending request, newest first, with an explicit limit, and say so when it is cut. */
   var q=sb.from('bk_appointments').select('*');

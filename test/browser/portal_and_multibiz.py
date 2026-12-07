@@ -51,7 +51,7 @@ with sync_playwright() as p:
     ok('founder admin: no page errors',not pg.errs,pg.errs)
     # ---------- Portal: owner of A only ----------
     PU='http://127.0.0.1:8774/portal.html'
-    pg=new(PU,fx([BA],[dict(business_id='bizA',role='owner')],[a for a in APP if a['business_id']=='bizA']),ready='#bk-root table')
+    pg=new(PU,fx([BA],[dict(business_id='bizA',user_id='me-id',role='owner')],[a for a in APP if a['business_id']=='bizA']),ready='#bk-root table')
     t=pg.inner_text('#bk-root')
     ok('portal owner: sees only own business bookings, no business selector or column',rows(pg)==1 and 'Ann A' in t and 'Bob B' not in t and pg.locator('[data-bk=biz]').count()==0 and 'Bella' not in t and '<th>business</th>' not in pg.content(),t)
     pg.click('button[data-bk=filter][data-s=approved]');ta=pg.inner_text('#bk-root table')
@@ -62,10 +62,29 @@ with sync_playwright() as p:
     pg.locator('button[data-bk=res][data-id=a1]').click();pg.wait_for_selector('dialog[open] input[name=d]');pg.fill('dialog input[name=d]','2030-07-02');pg.dispatch_event('dialog input[name=d]','change');pg.wait_for_function("document.querySelectorAll('dialog select option').length>1")
     ok('portal reschedule uses own business slug',[l for l in log(pg) if l.get('rpc')=='bk_available_slots'][-1]['args']['p_business']=='lumen-lace')
     ok('portal: sign-out button visible, no page errors / CSP violations',pg.is_visible('#out') and not pg.errs,pg.errs)
-    pg=new(PU,fx([BA],[dict(business_id='bizA',role='staff')],[a for a in APP if a['business_id']=='bizA']),ready='#bk-root table')
+    pg=new(PU,fx([BA],[dict(business_id='bizA',user_id='me-id',role='staff')],[a for a in APP if a['business_id']=='bizA']),ready='#bk-root table')
     ok('portal staff: can manage bookings but has NO booking on/off control',pg.locator('button[data-bk=set]').count()>0 and pg.locator('button[data-bk=toggle]').count()==0 and 'your role: staff' in pg.inner_text('#bk-root'))
     # login flow
-    pg=new(PU,fx([BA],[dict(business_id='bizA',role='owner')],[a for a in APP if a['business_id']=='bizA']),nosession=True,ready='#em')
+    # ---------- ROLE REGRESSION: an owner can read every member row of the business, the role must still be the owner's own ----------
+    TEAM_O=[dict(business_id='bizA',user_id='me-id',role='owner'),dict(business_id='bizA',user_id='s1',role='staff'),dict(business_id='bizA',user_id='s2',role='staff')]
+    TEAM_S=[dict(business_id='bizA',user_id='o9',role='owner'),dict(business_id='bizA',user_id='me-id',role='staff')]
+    AP_A=[a for a in APP if a['business_id']=='bizA']
+    pg=new(PU,fx([BA],TEAM_O,AP_A),ready='#bk-root table');t=pg.inner_text('#bk-root')
+    ok('ROLE owner (staff rows listed AFTER owner row): shows owner, not staff','your role: owner' in t and 'your role: staff' not in t,t[:300])
+    ok('ROLE owner: keeps owner-only booking on/off control',pg.locator('button[data-bk=toggle]').count()==1)
+    pg=new(PU,fx([BA],list(reversed(TEAM_O)),AP_A),ready='#bk-root table')
+    ok('ROLE owner (rows in the opposite order): still owner',"your role: owner" in pg.inner_text('#bk-root'))
+    pg=new(PU,fx([BA],TEAM_S,AP_A),ready='#bk-root table');t=pg.inner_text('#bk-root')
+    ok('ROLE staff (another account is owner): shows staff, NOT owner','your role: staff' in t and 'your role: owner' not in t,t[:300])
+    ok('ROLE staff: no owner-only booking on/off control',pg.locator('button[data-bk=toggle]').count()==0)
+    pg.click('button[data-p=manage]');pg.wait_for_selector('#bkm-root .note')
+    mt=pg.inner_text('#bkm-root')
+    ok('ROLE staff: Manage business is refused (owners only), no editing controls','Only owners' in mt and pg.locator('#bkm-root [data-m=tab]').count()==0 and pg.locator('#bkm-root [data-m=svc-add], #bkm-root form[data-m=invite]').count()==0,repr(mt)[:300])
+    pg=new(PU,fx([BA],[dict(business_id='bizA',user_id='someone-else',role='owner')],AP_A),ready='#bk-root table')
+    ok('ROLE not a member of the business: no role claimed, no owner controls','your role: owner' not in pg.inner_text('#bk-root') and pg.locator('button[data-bk=toggle]').count()==0,pg.inner_text('#bk-root')[:200])
+    pg=new(PU,fx([BA],[dict(business_id='bizA',role='owner')],AP_A),ready='#bk-root table')
+    ok('ROLE rows without a user id never grant a role (least privilege)',pg.locator('button[data-bk=toggle]').count()==0)
+    pg=new(PU,fx([BA],[dict(business_id='bizA',user_id='me-id',role='owner')],[a for a in APP if a['business_id']=='bizA']),nosession=True,ready='#em')
     ok('portal signed out: only sign-in form, no booking data',pg.locator('#bk-root').count()==0 and 'Ann A' not in pg.inner_text('body') and not pg.is_visible('#out'))
     pg.fill('#em','owner@lumen.test');pg.fill('#pw','wrong');pg.click('button[type=submit]');pg.wait_for_selector('.err')
     ok('portal wrong password: generic message, still no data','Sign-in failed' in pg.inner_text('.err') and pg.locator('#bk-root').count()==0,pg.inner_text('body'))
@@ -75,8 +94,8 @@ with sync_playwright() as p:
     pg=new(PU,fx([],[],[]),ready='#bk-root .note');ok('portal: account with no business membership gets a clear message and no data','not a member of any business' in pg.inner_text('#bk-root'),pg.inner_text('#bk-root'))
     pg=new(PU,"window.__DB.bk_businesses=undefined;delete window.__DB.bk_businesses;delete window.__DB.bk_appointments;",ready='#bk-root .note');ok('portal: database not set up yet -> honest message, no crash','not available' in pg.inner_text('#bk-root') and not pg.errs,pg.inner_text('#bk-root'))
     XSS=[A('x1','bizA','<img src=x onerror=window.__x=1>')]
-    pg=new(PU,fx([BA],[dict(business_id='bizA',role='owner')],XSS),ready='#bk-root table');ok('portal XSS: hostile customer name rendered as text',pg.evaluate('window.__x===undefined') and pg.locator('#bk-root img').count()==0)
-    pg=new(PU,fx([BA],[dict(business_id='bizA',role='owner')],[a for a in APP if a['business_id']=='bizA']),w=390,ready='#bk-root table');ok('portal 390px: no horizontal overflow',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    pg=new(PU,fx([BA],[dict(business_id='bizA',user_id='me-id',role='owner')],XSS),ready='#bk-root table');ok('portal XSS: hostile customer name rendered as text',pg.evaluate('window.__x===undefined') and pg.locator('#bk-root img').count()==0)
+    pg=new(PU,fx([BA],[dict(business_id='bizA',user_id='me-id',role='owner')],[a for a in APP if a['business_id']=='bizA']),w=390,ready='#bk-root table');ok('portal 390px: no horizontal overflow',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
     ok('390px: every table cell carries its column name (cards on a phone are unreadable without it)',pg.evaluate("(()=>{const c=[...document.querySelectorAll('.wrap tr:not(.hd) td:not([colspan])')];return c.length>0&&c.every(td=>td.dataset.label!==undefined)&&c.filter(td=>td.dataset.label==='').length<=c.length/3})()"))
     br.close()
 print(sum(res),'/',len(res))

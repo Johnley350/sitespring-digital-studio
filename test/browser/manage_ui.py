@@ -114,6 +114,12 @@ with sync_playwright() as p:
     pg=new(PU,fx([BA],[dict(business_id='bizA',user_id='me-id',role='staff',label=None)]));manage(pg) if False else None
     pg.click('button[data-p=manage]');pg.wait_for_selector('#bkm-root .note');ts=pg.inner_text('#bkm-root')
     ok('staff: told only owners can change things; no editing tabs or forms',('Only owners can change' in ts) and pg.locator('button[data-m=tab]').count()==0 and pg.locator('button[data-m=svc-add]').count()==0,ts)
+    # ROLE regression: a staff (or owner) account must not get into the Founder dashboard, even if it types the address
+    AU0='http://127.0.0.1:8775/admin.html'
+    for who in ('staff','owner'):
+        pg=new(AU0,fx([BA],[dict(business_id='bizA',user_id='me-id',role=who,label=None)],role='authenticated'),ready='body')
+        pg.wait_for_timeout(600);bt=pg.inner_text('body')
+        ok('ROLE '+who+' account on the Founder page: refused, nothing loaded','not an authorized admin' in bt and pg.locator('nav a[data-v=businesses]').count()==0 and pg.locator('#bkm-root').count()==0 and not [l for l in pg.evaluate('window.__LOG') if l.get('rpc')=='bk_admin_overview'],bt[:200])
     # ---------- Founder ----------
     AU='http://127.0.0.1:8775/admin.html'
     BB=dict(BA,id='bizB',slug='bella-barbers',name='Bella Barbers (test)')
