@@ -15,6 +15,12 @@
 --  * Onboarding       bk_admin_create_business (Founder): business + hours + services + owner invitation in one call.
 
 -- ---------- new columns on phase-1 tables ----------
+begin;   -- the whole file is ONE transaction: if anything fails, nothing is left behind
+do $$ begin
+  if to_regclass('public.bk_businesses') is null or to_regclass('public.bk_appointments') is null or to_regprocedure('public.bk_is_owner(uuid)') is null then
+    raise exception 'PREREQUISITE MISSING: apply 20261208_booking_multitenant.sql first.';
+  end if;
+end $$;
 alter table public.bk_businesses
   add column if not exists notify_email text check (notify_email is null or (length(notify_email) <= 200 and notify_email ~* '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$')),
   add column if not exists notifications_enabled boolean not null default false,
@@ -470,3 +476,4 @@ do $$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
     grant execute on function public.bk_outbox_claim(integer), public.bk_outbox_peek(integer), public.bk_outbox_mark(uuid,boolean,text), public.bk_housekeeping(integer) to service_role;
   end if; end $$;
+commit;

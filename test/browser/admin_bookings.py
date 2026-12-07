@@ -29,10 +29,10 @@ const _cc=window.supabase.createClient;window.supabase.createClient=function(){c
  c.from=function(t){const b=from.call(this,t);if(t==='bk_appointments'){const e=b.order;b.order=function(){return b};}return b};return c};"""
 with sync_playwright() as p:
     br=p.chromium.launch()
-    def new(sal=True,w=1280):
+    def new(sal=True,w=1280,extra=''):
         pg=br.new_context(viewport={'width':w,'height':900}).new_page();pg.errs=[];pg.confirms=[];pg.prompts=['']
         pg.on('pageerror',lambda e:pg.errs.append(str(e)))
-        pg.route(lambda u:('cdn.jsdelivr.net' in u) or ('/vendor/supabase-js/' in u),lambda r:r.fulfill(body=STUB+(SAL if sal else ''),content_type='application/javascript'))
+        pg.route(lambda u:('cdn.jsdelivr.net' in u) or ('/vendor/supabase-js/' in u),lambda r:r.fulfill(body=STUB+(SAL if sal else '')+extra,content_type='application/javascript'))
         def dlg(d):
             if d.type=='confirm':
                 pg.confirms.append(d.message); d.accept() if pg.__dict__.get('accept',True) else d.dismiss()
@@ -47,6 +47,14 @@ with sync_playwright() as p:
     ok('table absent: no page errors',not pg.errs,pg.errs)
     pg=new();ok('present: nav shows Salon bookings with pending count (2)',pg.locator('nav a[data-v=bookings]').inner_text().strip()=='Bookings (2)',pg.locator('nav a[data-v=bookings]').inner_text())
     m=pg.inner_text('#main');ok('dashboard: pending 2, approved upcoming 1',re.search(r'Booking requests pending \(all businesses\)\s*2',m) and re.search(r'Bookings approved, upcoming\s*1',m),m[-500:])
+    ROW="({business_id:'bizA',id:'x'+i,ref_code:'REFX'+i,service_name:'Old',price_text:'$1',duration_min:30,appt_date:'%s',start_time:'09:00:00',customer_name:'Old',customer_email:'o@example.invalid',customer_phone:'4075550100',status:'%s'})"
+    OLD="window.__DB.bk_appointments.push(...Array.from({length:1500},(_,i)=>"+ROW%('2020-01-01','completed')+"));"
+    pg=new(extra=OLD);m=pg.inner_text('#main')
+    ok('SCALE dashboard: 1500 old finished bookings do not hide or change the real numbers (pending 2, upcoming 1, no "+")',re.search(r'Booking requests pending \(all businesses\)\s*2\b(?!\+)',m) and re.search(r'Bookings approved, upcoming\s*1\b(?!\+)',m) and '+' not in m.split('upcoming')[1][:4],m[-300:])
+    PEND="window.__DB.bk_appointments.push(...Array.from({length:1200},(_,i)=>"+ROW%('2030-07-01','pending')+"));"
+    pg=new(extra=PEND);m=pg.inner_text('#main')
+    ok('SCALE dashboard: more than 1000 waiting requests shows "NNN+" with a plus sign (honest cap), never a silently wrong number',(lambda g:g and int(g.group(1))>=990)(re.search(r'Booking requests pending \(all businesses\)\s*(\d+)\+',m)),m[-300:])
+    pg=new()
     go(pg,'bookings');m=pg.inner_text('#main')
     ok('default view lists pending requests with customer name, phone, email, service, date and 12-hour time','ZZ_TEST Ann' in m and '(407) 555-0101' in m and 'ann@example.invalid' in m and "Women's cut & style" in m and '2030-06-18 9:00 AM' in m and 'pending' in m and rows(pg)==2,m)
     ok('notes and honest "not notified" warning shown','first visit' in m and 'NOT notified' in m)

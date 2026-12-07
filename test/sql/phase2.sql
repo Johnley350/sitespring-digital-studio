@@ -23,6 +23,11 @@ end $$;
 -- ===== P1. Consent =====
 do $$ declare d date := t.c('d')::date; r jsonb; begin
   perform t.as_user(null);
+  /* Launch checklist finding 1: the business-name CHECK (2..120 chars) and slug CHECK stay strong; fixtures must use valid names. */
+  reset role;
+  perform t.rec('CONSTRAINT: a 1-character business name is refused (check_violation 23514), constraint not weakened', (select (t.err('insert into public.bk_businesses(slug,name) values (''x-shop'',''X'')')) like '%bk_businesses_name_check%'));
+  perform t.rec('CONSTRAINT: a 2-character web name is refused', (select (t.err('insert into public.bk_businesses(slug,name) values (''xx'',''Xx Shop'')')) like '%bk_businesses_slug_check%'));
+  perform t.as_user(null);
   perform t.rec('CONSENT: request without consent refused when business requires it', t.err('select public.bk_request_appointment(''p2-alpha'',''Cut'','''||d||''',''09:00'',''Cy Test'',''cy@x.test'',''4075550100'')') like '%CONSENT_REQUIRED%');
   perform t.rec('CONSENT: p_consent=false refused', t.err('select public.bk_request_appointment(''p2-alpha'',''Cut'','''||d||''',''09:00'',''Cy Test'',''cy@x.test'',''4075550100'',null,false)') like '%CONSENT_REQUIRED%');
   r := public.bk_request_appointment('p2-alpha','Cut',d,'09:00','Cy Test','cy@x.test','4075550100',null,true);

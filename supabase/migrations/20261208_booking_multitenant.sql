@@ -18,7 +18,13 @@
 -- ---------- tables ----------
 -- SAFETY: this file creates the OLDER (phase 1) versions of several functions. Running it after phase 2 would silently
 -- put back a request function without consent and spam limits. So it refuses to run once phase 2 is installed.
+begin;   -- the whole file is ONE transaction: if anything fails, nothing is left behind
 do $$ begin
+  -- PRE-FLIGHT: this migration needs what the existing CRM schema already provides. Refuse with a clear message instead of half-installing.
+  if to_regprocedure('public.is_admin()') is null then raise exception 'PREREQUISITE MISSING: public.is_admin() (the existing CRM/admin schema must be installed first).'; end if;
+  if to_regprocedure('public.set_updated_at()') is null then raise exception 'PREREQUISITE MISSING: public.set_updated_at() (the existing CRM/admin schema must be installed first).'; end if;
+  if to_regclass('auth.users') is null then raise exception 'PREREQUISITE MISSING: auth.users (this must run on a Supabase project).'; end if;
+  if not exists (select 1 from pg_roles where rolname = 'anon') or not exists (select 1 from pg_roles where rolname = 'authenticated') then raise exception 'PREREQUISITE MISSING: Supabase roles anon/authenticated.'; end if;
   if to_regclass('public.bk_audit_log') is not null then
     raise exception 'Phase 2 (20261209) is already installed. Do not re-run phase 1: it would replace newer functions. Use the phase-2 rollback first if you really need to start over.';
   end if;
@@ -350,3 +356,4 @@ on conflict (business_id, name) do nothing;
 insert into public.bk_hours (business_id, dow, open_time, close_time)
 select b.id, v.dow, v.o::time, v.c::time from public.bk_businesses b, (values (2,'09:00','19:00'),(3,'09:00','19:00'),(4,'09:00','19:00'),(5,'09:00','19:00'),(6,'08:00','16:00')) as v(dow,o,c)
 where b.slug = 'lumen-lace' on conflict (business_id, dow) do nothing;
+commit;
