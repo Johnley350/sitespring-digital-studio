@@ -29,7 +29,7 @@ test('notification queue + sender (dry run, retries, cap) against scratch Postgr
        insert into public.bk_services(business_id,name,category,price_text,duration_min) select id,'Cut','Hair','$10',30 from public.bk_businesses where slug='nd-shop';`);
   const day = sql(`select (now() at time zone 'UTC')::date + 3`);
   // six genuine customer requests through the public function (as the anonymous role)
-  for (let i = 1; i <= 6; i++) sql(`set role anon; select public.bk_request_appointment('nd-shop','Cut','${day}','${String(8 + i).padStart(2, '0')}:00','Cust ${i}','c${i}@nd.test','40755501${String(i).padStart(2, '0')}','private note ${i}',true)`);
+  for (let i = 1; i <= 6; i++) sql(`set role anon; set request.headers = '{"cf-connecting-ip":"203.0.113.${i}"}'; select public.bk_request_appointment('nd-shop','Cut','${day}','${String(8 + i).padStart(2, '0')}:00','Cust ${i}','c${i}@nd.test','40755501${String(i).padStart(2, '0')}','private note ${i}',true)`);
   const q = () => jrows('select id, to_email, subject, body, attempts, sent_at, last_error from public.bk_outbox order by created_at, to_email');
   let rows = q();
   assert.equal(rows.length, 12, 'one customer email + one owner email per request');

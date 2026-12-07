@@ -1,4 +1,6 @@
 \set ON_ERROR_STOP off
+-- Every booking in this suite comes from one test client address (the platform gateway supplies one; the booking functions fail closed without it).
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.30"}', false);
 create schema if not exists t;
 drop table if exists t.results, t.ctx cascade;
 create table t.results (n serial, name text, ok boolean, detail text);
@@ -32,7 +34,7 @@ begin
   insert into public.bk_hours(business_id,dow,open_time,close_time) select b, g, '10:00','18:00' from generate_series(0,6) g;
   insert into public.bk_members values (a,oa,'owner'),(a,sa,'staff'),(b,ob,'owner'),(b,sb,'staff');
   d := current_date + 3 + ((3 - extract(dow from current_date + 3)::int + 7) % 7);   -- a Wednesday, 3-9 days out
-  update public.bk_businesses set require_consent = false, booking_enabled = true;   -- phase-1 era tests book without consent; consent is tested in phase2.sql. The demo is seeded closed, so the suite opens every business explicitly.
+  update public.bk_businesses set require_consent = false, booking_enabled = true, max_requests_per_ip_hour = 100;   -- every booking here comes from one test address, so its per-address cap is raised (throttling is tested in phase2.sql). phase-1 era tests book without consent; consent is tested in phase2.sql. The demo is seeded closed, so the suite opens every business explicitly.
   insert into t.ctx values ('fid',fid::text),('oa',oa::text),('sa',sa::text),('ob',ob::text),('sb',sb::text),('nn',nn::text),('A',a::text),('B',b::text),('d',d::text);
 end $$;
 

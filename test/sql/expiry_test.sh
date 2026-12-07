@@ -23,8 +23,8 @@ fixture(){ $Q -d "$1" -c "insert into public.bk_businesses(slug,name,privacy_url
  insert into public.bk_hours(business_id,dow,open_time,close_time) select id,g,'09:00','17:00' from public.bk_businesses, generate_series(0,6) g where slug='$2';
  insert into public.bk_services(business_id,category,name,price_text,duration_min,deposit_cents) select id,'A','Cut','\$30',30,2000 from public.bk_businesses where slug='$2';
  insert into public.bk_pay_settings(business_id,deposits_enabled) select id,true from public.bk_businesses where slug='$2';" >/dev/null; }
-# a customer books as anon, exactly as the public widget does
-book(){ $Q -d "$1" -c "set role anon; select public.bk_request_appointment('$2','Cut',(now()+interval '3 days')::date,'$3','Exp Customer','$4','4075550111')" >/dev/null; }
+# a customer books as anon, exactly as the public widget does; the booking functions fail closed without a client address, so this one sends one
+book(){ $Q -d "$1" -c "set role anon; set request.headers = '{\"cf-connecting-ip\":\"203.0.113.60\"}'; select public.bk_request_appointment('$2','Cut',(now()+interval '3 days')::date,'$3','Exp Customer','$4','4075550111')" >/dev/null; }
 # makes a booking look older than its hold (scratch only)
 age(){ $Q -d "$1" -c "update public.bk_appointments set created_at = now() - interval '2 hours' where customer_email='$2'" >/dev/null; }
 st(){ $Q -d "$1" -c "select status from public.bk_appointments where customer_email='$2'"; }
@@ -107,7 +107,7 @@ chk "the scheduled job is removed" "$($Q -d bk_x3 -c "select count(*) from cron.
 chk "the expiry functions and run log are gone" "$($Q -d bk_x3 -c "select count(*) from pg_proc where proname like 'bk\_expire\_holds%'")/$($Q -d bk_x3 -c "select to_regclass('public.bk_job_runs') is null")" "0/t"
 chk "payments and the release function are untouched" "$($Q -d bk_x3 -c "select to_regprocedure('public.bk_pay_expire_unpaid()') is not null and to_regclass('public.bk_payments') is not null")" t
 chk "bookings are untouched by the rollback" "$($Q -d bk_x3 -c "select count(*) from public.bk_appointments")" "$NB"
-chk "a new booking still works after the rollback" "$($Q -d bk_x3 -c "set role anon; select (public.bk_request_appointment('keep','Cut',(now()+interval '4 days')::date,'11:00','Keep Two','keep2@x.test','4075550112'))->>'status'" | tail -1)" pending
+chk "a new booking still works after the rollback" "$($Q -d bk_x3 -c "set role anon; set request.headers = '{\"cf-connecting-ip\":\"203.0.113.61\"}'; select (public.bk_request_appointment('keep','Cut',(now()+interval '4 days')::date,'11:00','Keep Two','keep2@x.test','4075550112'))->>'status'" | tail -1)" pending
 chk "the expiry migration re-applies after a rollback" "$($Q -d bk_x3 -f "$MG/20261211_booking_hold_expiry.sql" >/dev/null 2>&1 && echo ok || echo fail)" ok
 # the rollback also runs on a database that never had pg_cron
 $Q -d bk_x2 -f "$RB" >/dev/null 2>&1 && r=ran || r=failed

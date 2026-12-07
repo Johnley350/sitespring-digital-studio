@@ -27,7 +27,7 @@ $Q -d bk_pg2 -c "
  insert into public.bk_hours(business_id,dow,open_time,close_time) select id,g,'09:00','17:00' from public.bk_businesses, generate_series(0,6) g where slug='rb-pay';
  insert into public.bk_services(business_id,category,name,price_text,duration_min,deposit_cents) select id,'A','Cut','\$30',30,2000 from public.bk_businesses where slug='rb-pay';
  insert into public.bk_pay_settings(business_id,deposits_enabled) select id,true from public.bk_businesses where slug='rb-pay';" >/dev/null
-$Q -d bk_pg2 -c "set role anon; select public.bk_request_appointment('rb-pay','Cut',(now()+interval '3 days')::date,'10:00','Rb One','rb1@x.test','4075550111')" >/dev/null
+$Q -d bk_pg2 -c "set role anon; set request.headers = '{\"cf-connecting-ip\":\"198.51.100.21\"}'; select public.bk_request_appointment('rb-pay','Cut',(now()+interval '3 days')::date,'10:00','Rb One','rb1@x.test','4075550111')" >/dev/null
 REF=$($Q -d bk_pg2 -c "select ref_code from public.bk_appointments where customer_email='rb1@x.test'")
 TOK=$($Q -d bk_pg2 -c "set role anon; set request.headers = '{\"cf-connecting-ip\":\"198.51.100.20\"}'; select public.bk_pay_token('$REF','rb1@x.test')" | tail -1)
 $Q -d bk_pg2 -c "set role service_role; select public.bk_pay_order_created('$TOK','RBORDER-001'); select public.bk_pay_record('RBORDER-001','RBCAP-0001',2000,'USD')" >/dev/null 2>&1
@@ -40,7 +40,7 @@ chk "bookings, services and businesses are untouched" "$($Q -d bk_pg2 -c "select
 chk "existing CRM/invoice/payment tables unchanged by the rollback" "$($Q -d bk_pg2 -c "$FP")" "$BEFORE"
 chk "original verify passes again after the rollback (10 ok)" "$($Q -F'|' -d bk_pg2 -f "$V/post_apply_checks.sql" | awk -F'|' '$3!="t"' | wc -l)" 0
 # --- (4) booking still works after the rollback
-r=$($Q -d bk_pg2 -c "set role anon; select (public.bk_request_appointment('rb-pay','Cut',(now()+interval '4 days')::date,'11:00','Rb Two','rb2@x.test','4075550112'))->>'status'" | tail -1); chk "a new booking works after the rollback" "$r" pending
+r=$($Q -d bk_pg2 -c "set role anon; set request.headers = '{\"cf-connecting-ip\":\"198.51.100.22\"}'; select (public.bk_request_appointment('rb-pay','Cut',(now()+interval '4 days')::date,'11:00','Rb Two','rb2@x.test','4075550112'))->>'status'" | tail -1); chk "a new booking works after the rollback" "$r" pending
 # re-apply after rollback
 $Q -d bk_pg2 -f "$MG/20261210_booking_payments.sql" >/dev/null 2>&1 && a=ok || a=fail; chk "payments migration re-applies after a rollback" "$a" ok
 for d in bk_pg1 bk_pg2; do $Q -d postgres -c "drop database if exists $d" >/dev/null 2>&1; done

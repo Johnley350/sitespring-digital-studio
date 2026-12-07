@@ -1,4 +1,7 @@
 \set ON_ERROR_STOP off
+-- Every booking in this file comes from one test client address (the platform gateway supplies one; the booking functions fail closed without it).
+-- The fixtures raise the per-address cap so the business-rule tests are not throttled; the throttle tests set their own address and cap.
+select set_config('request.headers', '{"cf-connecting-ip":"198.51.100.50"}', false);
 grant usage on schema t to service_role; grant execute on function t.rec(text,boolean,text), t.sv(text) to service_role;
 -- PHASE 2 tests (audit log, throttle, consent, outbox, invites, onboarding, privacy tools). Runs after isolation.sql in the same scratch DB.
 -- Own fixtures (p2-alpha, p2-beta) so earlier tests cannot interfere.
@@ -11,8 +14,8 @@ begin
   insert into auth.users(email) values ('p2.new1@x.test') returning id into nn;
   insert into auth.users(email) values ('p2.new2@x.test') returning id into nn2;
   insert into auth.users(email) values ('p2.founder@x.test') returning id into fid;
-  insert into public.bk_businesses(slug,name,timezone,capacity,privacy_url) values ('p2-alpha','P2 Alpha Salon','America/New_York',2,'https://p2.test/privacy') returning id into a;
-  insert into public.bk_businesses(slug,name,timezone,capacity,privacy_url) values ('p2-beta','P2 Beta Barbers','America/Chicago',1,'https://p2.test/privacy') returning id into b;
+  insert into public.bk_businesses(slug,name,timezone,capacity,privacy_url,max_requests_per_ip_hour) values ('p2-alpha','P2 Alpha Salon','America/New_York',2,'https://p2.test/privacy',100) returning id into a;
+  insert into public.bk_businesses(slug,name,timezone,capacity,privacy_url,max_requests_per_ip_hour) values ('p2-beta','P2 Beta Barbers','America/Chicago',1,'https://p2.test/privacy',100) returning id into b;
   insert into public.bk_services(business_id,category,name,price_text,duration_min,sort_order) select x, 'Cuts', 'Cut', '$30', 30, 1 from unnest(array[a,b]) x;
   insert into public.bk_services(business_id,category,name,price_text,duration_min,sort_order) select x, 'Cuts', 'Color', '$90', 60, 2 from unnest(array[a,b]) x;
   insert into public.bk_hours(business_id,dow,open_time,close_time) select x, g, '09:00','17:00' from unnest(array[a,b]) x, generate_series(0,6) g;
@@ -56,6 +59,7 @@ end $$;
 do $$ declare d date := t.c('d')::date + 7; i int; ok int := 0; last text; begin
   delete from public.bk_appointments where business_id = t.c('p2A')::uuid and customer_email like 'v%@x.test';
   delete from public.bk_throttle;
+  update public.bk_businesses set max_requests_per_ip_hour = 6 where slug = 'p2-alpha';   -- this block checks the default cap of 6 per address; the fixture raises it for the other tests
   perform t.as_user(null);
   perform set_config('request.headers','{"cf-connecting-ip":"203.0.113.9"}', true);
   for i in 0..7 loop
@@ -70,11 +74,13 @@ do $$ declare d date := t.c('d')::date + 7; i int; ok int := 0; last text; begin
   reset role;
   perform t.rec('THROTTLE: raw IP addresses are never stored', (select count(*) from public.bk_throttle where bucket like '%203.0.113.9%' or bucket like '%198.51.100.7%') = 0 and (select count(*) from public.bk_throttle where bucket like 'ip:%') >= 2);
   perform t.as_user(null); perform set_config('request.headers','', true);
-  perform t.rec('THROTTLE: no address header (direct DB use) does not block', t.err('select public.bk_request_appointment(''p2-beta'',''Cut'','''||d||''',''10:00'',''NoIp'',''ni@x.test'',''4075550100'')') = 'OK');
+  perform t.rec('THROTTLE: no address header (direct DB use) is refused (fails closed)', t.err('select public.bk_request_appointment(''p2-beta'',''Cut'','''||d||''',''10:00'',''NoIp'',''ni@x.test'',''4075550100'')') like '%RATE_LIMITED%');
   perform t.rec('THROTTLE: anon cannot read or write the throttle table', t.n('select * from public.bk_throttle') = -1 and t.err('delete from public.bk_throttle') like '%permission denied%');
   reset role;
+  perform t.rec('THROTTLE: a refused no-address request left no appointment behind', (select count(*) from public.bk_appointments where customer_email='ni@x.test') = 0);
   -- per-business hourly cap
   delete from public.bk_throttle; update public.bk_businesses set max_requests_per_hour = 2 where slug='p2-beta';
+  perform set_config('request.headers','{"cf-connecting-ip":"203.0.113.50"}', true);
   perform t.as_user(null);
   perform t.rec('THROTTLE: business hourly cap: 1st ok', t.err('select public.bk_request_appointment(''p2-beta'',''Cut'','''||d||''',''11:00'',''A1'',''c1@x.test'',''4075550100'')') = 'OK');
   perform t.rec('THROTTLE: business hourly cap: 2nd ok', t.err('select public.bk_request_appointment(''p2-beta'',''Cut'','''||d||''',''11:30'',''A2'',''c2@x.test'',''4075550100'')') = 'OK');
@@ -85,6 +91,7 @@ do $$ declare d date := t.c('d')::date + 7; i int; ok int := 0; last text; begin
   reset role; update public.bk_businesses set max_requests_per_hour = 100 where slug='p2-beta'; perform t.as_user(null);
   perform t.rec('SPAM: identical request (same email, date, time) refused as DUPLICATE_REQUEST', t.err('select public.bk_request_appointment(''p2-alpha'',''Cut'','''||d||''',''09:00'',''Vis Test'',''v0@x.test'',''4075550100'')') like '%DUPLICATE_REQUEST%');
   reset role;
+  update public.bk_businesses set max_requests_per_ip_hour = 100 where slug = 'p2-alpha';
 end $$;
 
 -- ===== P3. Audit log =====

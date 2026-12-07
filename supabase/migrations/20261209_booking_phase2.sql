@@ -112,7 +112,8 @@ begin
 end $f$;
 
 -- Best-effort visitor key. Raw IPs are never stored: a business-scoped SHA-256 of the address is used for one hour-bucket.
--- If the platform sends no address header (direct database use, SQL editor) per-visitor throttling is skipped; the per-business cap still applies.
+-- Returns null when the platform sends no address header (direct database use, SQL editor). Callers must FAIL CLOSED on null:
+-- a request with no client address is refused, never allowed through without the per-visitor limit.
 create or replace function public.bk__visitor_key(p_business uuid) returns text
 language plpgsql stable security definer set search_path to '' as $f$
 declare h json; ip text;
@@ -372,8 +373,10 @@ begin
     raise exception 'TOO_MANY_REQUESTS' using errcode='P0001'; end if;
   if exists (select 1 from public.bk_appointments where business_id = b.id and lower(customer_email) = em and appt_date = p_date and start_time = p_time
              and status in ('pending','approved','rescheduled')) then raise exception 'DUPLICATE_REQUEST' using errcode='P0001'; end if;
+  -- Fail closed, as in bk_pay_token (20261210): no client address means no booking. A null key is refused,
+  -- never skipped. One address is capped at b.max_requests_per_ip_hour requests per hour.
   vk := public.bk__visitor_key(b.id);
-  if vk is not null and not public.bk__hit(vk, b.max_requests_per_ip_hour) then raise exception 'RATE_LIMITED' using errcode='P0001'; end if;
+  if vk is null or not public.bk__hit(vk, b.max_requests_per_ip_hour) then raise exception 'RATE_LIMITED' using errcode='P0001'; end if;
   if not public.bk__hit('biz:' || b.id::text, b.max_requests_per_hour) then raise exception 'BOOKING_BUSY' using errcode='P0001'; end if;
   -- The reference code is 8 random hex characters (about 4 billion values). Two bookings can, very rarely, draw the same one;
   -- the unique constraint then refuses the second. Retry with a fresh code instead of showing the customer an error.

@@ -99,4 +99,4 @@ Live PayPal is a separate, explicit go-live decision (`PAYPAL_LIVE_GO_LIVE.md`).
 | Release can cancel a booking whose PayPal order is still open | Known edge. A late capture is kept and flagged `needs_review`; documented in `HOLD_EXPIRY_SCHEDULE.md` |
 | Owners can read their own business's payment rows | By design |
 
-**Open before approval:** your decision on the sandbox proof, the Deno check, and whether to schedule 20261211. The fail-closed fix is in this migration only. The same per-address check in `bk_request_appointment` (20261209) is still fail-open when no client address is present; see `APPROVAL_PACKAGE_2026-12-07.md` section 9.
+**Open before approval:** your decision on the sandbox proof, the Deno check, and whether to schedule 20261211. The fail-closed fix is in this migration only. The same per-address check in `bk_request_appointment` (20261209) is now fail-closed too (Option A, revision 2 of the 2026-12-07 package; see `APPROVAL_PACKAGE_2026-12-07.md` section 9).

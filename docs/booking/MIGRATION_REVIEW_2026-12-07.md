@@ -2,6 +2,8 @@
 
 Reviewed 2026-12-07 against the live project's catalog (read-only). Object-level inventory: `MIGRATION_INVENTORY_2026-12-07.txt`. 20261210 is reviewed separately in `MIGRATION_REVIEW_20261210.md`.
 
+> **Revision 2 (2026-12-07, Option A):** `20261209` now fails closed on the per-address throttle in `bk_request_appointment`, as `bk_pay_token` does in 20261210. The changed file's SHA-256 is `c859edf803e633a39dd55323a061b25fd219a5d0c00d5de28a5fcd2a2f91c23f` (was `c0fbec0cdf42e2fb7bdbdb4d72271c4f327b61e32e56e6deea83f4c4c11bdd30`). Revision 1 hashes are void. Sections 4, 5a and 6a are updated.
+
 ## 1. Summary
 
 | | 20261207 CRM prospects and quotes | 20261208 booking phase 1 | 20261209 booking phase 2 |
@@ -47,6 +49,8 @@ Reviewed 2026-12-07 against the live project's catalog (read-only). Object-level
 | Rollbacks delete data | High if used | 20261207 refuses while rows exist; 20261208 deletes bookings (export first); 20261209 deletes phase-2 data |
 | Verification ran on a production-SHAPED copy, not the live database | Medium | Copy rebuilt from catalog reads (exact columns, constraints, policies, grants). Not reproduced: primary-key and index names, Supabase internals. The live check after applying is the real proof. |
 | Re-running 20261208 after 20261209 | None | Refuses with a clear error and changes nothing (tested) |
+| Per-address throttle skipped when no client address (fail-open in revision 1) | Low, **fixed in revision 2** | Now fails closed: refused with `RATE_LIMITED`. Tests and a mutation check in section 6a. |
+| A booking request reaches the database with no client address (the gateway sends none of `cf-connecting-ip`, `x-real-ip`, `x-forwarded-for`) | Medium, operational | Refused with `RATE_LIMITED`: the safe failure, but no bookings until the gateway sends an address. Assumed on the live gateway, as for the 20261210 pay-token lookup. Confirm on the first public test booking. |
 
 ## 5. Exact changes made in this review (repo only, not production)
 
@@ -73,6 +77,7 @@ Reviewed 2026-12-07 against the live project's catalog (read-only). Object-level
 - `bk_public_catalog`: the business is `enabled` only when booking is on AND (consent is not required OR a privacy link is set). Services and hours are empty unless that holds. Adds `privacy_url`, `terms_url` and `require_consent` to the public business object.
 - `bk__slots`: adds a one-day window on existing appointments (`appt_date between p_date - 1 and p_date + 1`).
 - `bk_request_appointment`: 9 arguments (adds `p_consent`); refuses when consent is required and not given; requires the privacy-link rule above.
+  - Revision 2: the per-address throttle fails closed. With no client address the request is refused with `RATE_LIMITED`. Before, it was skipped. Tested in `test/sql/phase2.sql`.
 
 ## 6. Verification results (scratch databases only)
 
@@ -91,6 +96,25 @@ Reviewed 2026-12-07 against the live project's catalog (read-only). Object-level
 | Demo closed after 20261208 **alone** (scratch database): catalog shows `enabled=false`, 0 services; an anonymous request returns `BOOKING_CLOSED` and creates no appointment | Verified |
 | Rollback suite for 20261208 and 20261209 (seed closed on a fresh database; rollback scenarios) | Pass in the final suite run (see below) |
 | Full suite (`test/run_all.sh`), final state of this commit | **26 of 26 suites PASS, 0 FAIL when this review was written. At the current commit: 30 of 30 suites PASS, 0 FAIL** (includes the isolation suite on both schemas at 351/351 when written and 354/354 now, both apply orders, repeat safety, both rollback suites, the CRM apply and rollback tests, and the end-to-end widget at 25/25) |
+
+### 6a. Revision 2 verification (fail-closed throttle)
+
+Scratch databases only. Production was not touched.
+
+| Check | Result |
+|---|---|
+| Isolation and phase-2 suite (`test/sql/run.sh`) | **355 pass, 0 fail**, no SQL errors (354 before revision 2; one assertion added) |
+| Same suite on the production-shaped schema | **355 pass, 0 fail** |
+| Mutation check: old fail-open line restored in a scratch copy of 20261209 | **353 pass, 2 fail.** The two failures are the no-address tests, "is refused (fails closed)" and "left no appointment behind". The test catches the regression. |
+| Payments apply, verify and rollback (`payments_apply_test.sh`) | ALL PASS |
+| Rollback scripts (`rollback_test.sh`) | ALL PASS |
+| Hold-expiry 20261211 (`expiry_test.sh`) | ALL PASS |
+| Booking deposits, node with fake PayPal (`bk_payments.test.mjs`) | 14 pass, 0 fail |
+| Email queue against scratch DB (`notify_db.test.mjs`) | 1 pass, 0 fail |
+| Migration inventory drift check | PASS. Committed inventory matches a fresh run, so no regeneration was needed. |
+| Backup and restore proof (`backup_restore_test.sh`) | 8 of 8 pass. The first full run failed this suite only because its scratch Postgres server was stopped. The server was restarted, and the suite passes. |
+| Browser and end-to-end | Booking widget 42/42, Founder bookings 33/33, portal and multi-business 33/33, management screens 70/70, per-business booking page and mobile 16/16, error/empty/loading 16/16, deposits UI 40/40, phone-width audit pass, end-to-end widget 25/25, smoke test pass |
+| **Full regression (`test/run_all.sh`), clean run after the fix** | **ALL SUITES PASS, 30 of 30, exit 0** |
 
 ## 7. Rollback order (if needed after applying)
 
