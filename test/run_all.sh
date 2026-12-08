@@ -35,6 +35,9 @@ run "SQL: CRM prospects/quotes migration (20261207) apply, verify, security" bas
 run "browser: phone-width audit (no overflow, all screens)" python3 test/browser/mobile_overflow.py
 run "SQL: six-service catalog migration (scratch: 6 checks, applied twice)" bash test/sql/six_services_test.sh
 run "browser: six-service catalog on the homepage (list, fallback, phone width)" python3 test/browser/six_services.py
+run "node: six tool logic (website, logo, design, brand, SEO, social)" node --test test/app/tools_core.test.mjs
+run "SQL: platform workspace (client, Founder, anonymous and storage access; migration applied twice)" bash test/sql/platform_workspace_test.sh
+run "browser: SiteSpring workspace (six tools, projects, files, account, Founder; 390 px)" python3 test/browser/platform_app.py
 run "end-to-end: real widget + real SQL functions" bash test/e2e/run.sh
 run "deployment smoke test against local server" bash -c '(python3 -m http.server 8798 >/dev/null 2>&1 & echo $! >/tmp/smk.pid); sleep 1; bash scripts/smoke_test.sh http://localhost:8798; rc=$?; kill $(cat /tmp/smk.pid); exit $rc'
 echo -e "$SUM"; [ $FAIL = 0 ] && echo "ALL SUITES PASS" || { echo "SOME SUITES FAILED"; exit 1; }
