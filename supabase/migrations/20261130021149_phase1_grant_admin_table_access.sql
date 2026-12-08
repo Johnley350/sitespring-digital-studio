@@ -1,0 +1,2 @@
+-- Signed-in users get table privileges; row-level security (admin-only policies) still decides who can do anything.
+grant select, insert, update, delete on public.services, public.invoices, public.expenses, public.tasks, public.settings to authenticated;
