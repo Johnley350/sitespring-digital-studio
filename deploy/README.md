@@ -1,101 +1,84 @@
-# Putting SiteSpring online
+# Put SiteSpring online
 
-SiteSpring runs as one Node.js program that keeps its data on the server's disk. Caddy sits in front of it and provides HTTPS.
-This folder has everything needed on an Ubuntu server:
+Total time: about 20 minutes. Everything costs nothing: an Oracle Always Free server and a DuckDNS address.
+
+## 1. Oracle server (in your browser)
+
+1. Go to cloud.oracle.com and create a free account. If Oracle asks for a card to verify your identity, enter it yourself. Do not upgrade to a paid account.
+2. Open **Compute → Instances → Create instance**.
+3. **Image:** Canonical Ubuntu 24.04.
+4. **Shape:** click *Change shape* → **Ampere** → **VM.Standard.A1.Flex**. Set **2 OCPUs** and **12 GB** memory. The shape should show the *Always Free-eligible* label.
+5. **Networking:** keep the default. Make sure *Assign a public IPv4 address* is on.
+6. **SSH keys:** choose *Generate a key pair for me* and download the **private key** file. Keep it on your computer. Never send it to anyone.
+7. Click **Create**. When the state says *Running*, copy the **Public IP address**.
+8. Open the instance's **Subnet → Security Lists → Default Security List → Add Ingress Rules**. Add two rules, each with source CIDR `0.0.0.0/0`, protocol TCP, and destination port `80` (first rule) and `443` (second rule).
+
+## 2. DuckDNS address (in your browser, free)
+
+1. Go to duckdns.org and sign in with a free account (Google, GitHub or similar).
+2. Under *sub domains*, type a name such as `sitespring-yourname` and click **add domain**.
+3. In the *current ip* box for that name, enter the **Public IP address** from step 1.7, then click **update ip**.
+
+Your address is `sitespring-yourname.duckdns.org` (use your own name).
+
+## 3. Install (one command, on the server)
+
+Connect to the server from your computer. The instance page in Oracle shows the exact command; it looks like this (the key path is where you saved the key):
+
+```bash
+ssh -i ~/Downloads/YOUR-KEY-FILE ubuntu@PUBLIC-IP
+```
+
+Then paste this one line. Replace the address at the end with yours, then press Enter:
+
+```bash
+cd ~ && curl -fsSL https://github.com/Johnley350/sitespring-digital-studio/archive/refs/heads/workspace-server.tar.gz | tar -xz && sudo bash sitespring-digital-studio-workspace-server/deploy/bootstrap.sh sitespring-yourname.duckdns.org
+```
+
+It takes a few minutes. It installs Node.js 22 and Caddy (HTTPS), opens the web ports, and starts SiteSpring. At the end it prints the address when the site is online.
+
+## 4. Create the Founder account (on the server)
+
+Run this on the server, with your own email and name. You will be asked for a password; type it, nothing shows, press Enter:
+
+```bash
+sudo -u sitespring env SITESPRING_DATA_DIR=/var/lib/sitespring/data node --disable-warning=ExperimentalWarning /opt/sitespring/server/cli.mjs founder YOUR-EMAIL "YOUR NAME"
+```
+
+Then sign in at `https://sitespring-yourname.duckdns.org/app/app.html` with that email and password.
+
+## 5. Live tests (on your own computer)
+
+These run the full browser test suites against the live site and create test accounts there. You will be asked for the Founder password, typed hidden. The Cinematic Studio test needs `ffmpeg`: install it once with `brew install ffmpeg` (macOS) or `sudo apt install ffmpeg` (Ubuntu).
+
+On macOS or Linux, run this in Terminal. On Windows, run it in WSL (Ubuntu). From any folder; the script downloads what it needs:
+
+```bash
+cd ~ && curl -fsSL https://github.com/Johnley350/sitespring-digital-studio/archive/refs/heads/workspace-server.tar.gz | tar -xz && bash sitespring-digital-studio-workspace-server/server/test/browser/run_live.sh https://sitespring-yourname.duckdns.org you@example.com
+```
+
+The last line says `ALL LIVE TESTS PASSED`, or lists the failing checks.
+
+## Everyday tasks (on the server)
+
+- **Status:** `sudo systemctl status sitespring`
+- **Logs:** `sudo journalctl -u sitespring -n 100 --no-pager`
+- **Update to a new version:** run step 3 again. Your data is kept.
+- **Back up now:** `sudo /usr/local/sbin/sitespring-backup`. Backups are written every night at 03:30 to `/var/backups/sitespring/` (the newest 14 are kept). **Copy them to your computer regularly:** they hold all customer data, and they sit on the same server as the live data.
+- **HTTPS not working:** check that the DuckDNS address shows this server's IP and that the Oracle ports 80 and 443 are open (step 1.8). Caddy's log: `sudo journalctl -u caddy -n 50 --no-pager`. A message about certificate limits means Let's Encrypt is refusing for now (its limit is shared by DuckDNS users); wait and check again.
+- **Reset a client's password:** `sudo -u sitespring env SITESPRING_DATA_DIR=/var/lib/sitespring/data node --disable-warning=ExperimentalWarning /opt/sitespring/server/cli.mjs set-password client@example.com`
+
+## What is in this folder
 
 | File | Purpose |
 |---|---|
-| `install.sh` | Installs or updates SiteSpring, the service, Caddy's site settings and the nightly backup |
-| `sitespring.service` | systemd service: starts the server at boot, stops it cleanly, restarts it after a failure |
+| `bootstrap.sh` | The one-command install (step 3): Node.js, Caddy, firewall, then `install.sh` |
+| `install.sh` | Installs the program, the service, the Caddy site settings and the nightly backup |
+| `sitespring.service` | Runs SiteSpring at boot, stops it cleanly, restarts it after a failure |
 | `Caddyfile` | HTTPS for the address, passing requests to SiteSpring on 127.0.0.1:8080 |
-| `sitespring.env.example` | Server settings (no passwords or keys) |
-| `backup.sh` | Nightly copy of the database, files and signing key, keeping the newest 14 |
+| `sitespring.env.example` | Server settings. No passwords or keys |
+| `backup.sh` | The nightly backup |
 
-## Choices
+## Not included
 
-**Server: Oracle Cloud Always Free.** It is the simplest option found that is free, runs Node.js, and keeps data on disk
-across restarts: an Arm virtual machine with 2 CPU cores and 12 GB of memory in total, 200 GB of combined boot and block
-storage, and a public IP address. Oracle's documentation says these resources stay free for the life of the account.
-Two risks to know about:
-
-- **Idle reclaim.** Oracle may reclaim an Always Free machine whose CPU and network use (and memory, on Arm machines)
-  stays below 20% over a 7-day period. A quiet site can look idle. If that happens the machine can be stopped and lost,
-  so the backups must be copied off the machine.
-- **Capacity.** In a busy region Oracle can refuse to create the machine ("out of host capacity"). Try another availability domain.
-
-Other options checked: Render's free web service has an ephemeral filesystem (data is lost on restart); Fly.io's free
-allowance needs a card and does not state that disk survives restarts; the other free tiers reviewed are serverless, sleep,
-or have no persistent disk. Paid plans are not used without your approval.
-
-**Address: a free temporary subdomain.** No domain is bought. A DuckDNS subdomain (for example
-`sitespring-yourname.duckdns.org`) is free, but creating it needs a DuckDNS account. Let's Encrypt limits certificates per
-registered domain, and every DuckDNS subdomain shares that limit with other users, so a certificate can be refused for a
-while. If that happens, the site has no HTTPS until the limit refills, which can take days. Step 6 explains how to see it.
-This address is for testing; a real domain can replace it later with a change to the domain name and DNS.
-
-## Steps
-
-**1. Create the server.** Sign up for Oracle Cloud, then create one Always Free instance: Ubuntu 24.04, Ampere (Arm) shape,
-2 OCPUs and 12 GB of memory, with a public IP address. Keep to Always Free resources only; do not upgrade the account to
-paid.
-
-**2. Install Node.js 22.13+ and Caddy.** Node.js: follow nodejs.org's Linux instructions for Node 22, then check with
-`node -v`. Caddy: follow caddyserver.com's install page for Ubuntu, then check with `caddy version`.
-
-**3. Open ports 80 and 443.** Two places must allow them:
-- The Oracle security list (or network security group) for the instance's subnet: add ingress rules for TCP ports 80 and 443
-  from `0.0.0.0/0`.
-- The operating system firewall. Oracle's Ubuntu images use iptables and block everything except SSH. Check with
-  `sudo iptables -L INPUT --line-numbers`. Insert ACCEPT rules for ports 80 and 443 above the REJECT rule, for example
-  `sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT` (and the same for 443), then save them with
-  `sudo netfilter-persistent save` (install `iptables-persistent` first if that command is missing).
-
-**4. Create the subdomain.** Create a DuckDNS subdomain and point it at the instance's public IP address. If the instance is
-stopped and started, its IP can change; then update the DuckDNS record.
-
-**5. Copy the project and install.** On the server, get the branch that contains this folder, then:
-
-```bash
-curl -fsSL -o sitespring.tar.gz https://github.com/Johnley350/sitespring-digital-studio/archive/refs/heads/workspace-server.tar.gz
-mkdir sitespring && tar -xzf sitespring.tar.gz -C sitespring --strip-components=1
-cd sitespring
-sudo bash deploy/install.sh sitespring-yourname.duckdns.org      # the subdomain from step 4
-```
-
-The repository is public, so no login is needed. Nothing secret is stored in it.
-
-The script checks Node.js and Caddy, creates a `sitespring` system user, installs the program to `/opt/sitespring`, keeps
-the data in `/var/lib/sitespring/data`, writes the service and Caddy settings, and starts everything. It can be run again
-for updates; the data and settings are kept.
-
-**6. Create the Founder account yourself.** Connect over SSH and run this. You type the password; nothing is sent anywhere:
-
-```bash
-sudo -u sitespring env SITESPRING_DATA_DIR=/var/lib/sitespring/data \
-  node --disable-warning=ExperimentalWarning /opt/sitespring/server/cli.mjs founder you@example.com "Your Name"
-```
-
-**7. Check it.** Open `https://sitespring-yourname.duckdns.org/app/app.html` and sign in with the Founder account.
-
-If the page does not open over HTTPS, read Caddy's log: `sudo journalctl -u caddy -n 100 --no-pager`. A message about
-too many certificates or rate limits means Let's Encrypt has refused for now (see Choices); wait and check again.
-The application's own log: `sudo journalctl -u sitespring -n 100 --no-pager`.
-
-## Everyday tasks
-
-- **Restart:** `sudo systemctl restart sitespring`
-- **Update to a new version:** download the archive again and run `sudo bash deploy/install.sh sitespring-yourname.duckdns.org` from the new folder (step 5). The data is kept.
-- **Change a client's password:** `sudo -u sitespring env SITESPRING_DATA_DIR=/var/lib/sitespring/data node --disable-warning=ExperimentalWarning /opt/sitespring/server/cli.mjs set-password client@example.com`
-- **Backups:** written nightly at 03:30 to `/var/backups/sitespring/` (newest 14 kept). Log: `/var/log/sitespring-backup.log`.
-  Run one now with `sudo /usr/local/sbin/sitespring-backup`.
-- **Copy backups off the server.** The backups contain all customer data and sit on the same machine as the live data, so
-  they protect against mistakes but not against losing the machine. Download the newest backup folder to a computer you
-  control on a regular schedule. Where those copies go is your decision.
-- **Restore from a backup:** `sudo systemctl stop sitespring`, copy `sitespring.sqlite`, `signing.key` and `files/` from
-  the backup folder into `/var/lib/sitespring/data` (owned by `sitespring`), then `sudo systemctl start sitespring`.
-
-## What is not covered yet
-
-- Email: sign-up does not send email, and password reset is done by the Founder (as described above).
-- Payments, the booking pages and the client portal are not part of this server.
-- Monitoring and alerts beyond the logs above.
+Email (sign-up does not send email; the Founder resets passwords), payments, the booking pages and the client portal.

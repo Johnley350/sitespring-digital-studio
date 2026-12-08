@@ -63,17 +63,15 @@ node --disable-warning=ExperimentalWarning --test server/test/production.test.mj
 ## Test a live site
 
 The browser tests can run against a site that is already online, using the Founder account that exists there.
-Run them from a computer that has Python, Playwright with Chromium (`pip install playwright`, then `playwright install chromium`),
-and ffmpeg for the Cinematic Studio test. Type the Founder password in your own terminal; do not paste it into a chat.
+One command runs all three suites against the live address. It asks for the Founder password (typed hidden) and
+installs Chromium on first use. See `deploy/README.md`, step 5, for the exact line.
 
 ```bash
-export SITESPRING_HOSTED_URL=https://sitespring-yourname.duckdns.org
-export SITESPRING_FOUNDER_EMAIL=you@example.com
-read -rs -p "Founder password: " SITESPRING_FOUNDER_PASSWORD && export SITESPRING_FOUNDER_PASSWORD && echo
-python3 server/test/browser/platform_app.py     # workspace: accounts, projects, files, permissions, all six services
-python3 server/test/browser/homepage_inquiry.py  # homepage inquiry form
-python3 server/test/browser/video_creator.py     # Cinematic Studio
+bash server/test/browser/run_live.sh https://sitespring-yourname.duckdns.org you@example.com
 ```
+
+The three suites it runs: `platform_app.py` (workspace: accounts, projects, files, permissions, all six services),
+`homepage_inquiry.py` (homepage inquiry form), and `video_creator.py` (Cinematic Studio, needs ffmpeg).
 
 Each run creates test records on the live site: a client account like `alice.<id>@example.test`, test projects and
 uploaded files, and a test inquiry from "Dana Visitor <id>" (the <id> is different on each run). The Founder can delete
