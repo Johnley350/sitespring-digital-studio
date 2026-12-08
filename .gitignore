@@ -1,3 +1,4 @@
 
 # Local SiteSpring server data (accounts, projects, uploaded files). Never commit this.
 server/data/
+__pycache__/

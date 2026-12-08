@@ -18,7 +18,9 @@ node --disable-warning=ExperimentalWarning server/server.mjs
 ```
 
 Then open http://127.0.0.1:8080/app/app.html. Set `PORT` or `HOST` to change the address. `HOST=0.0.0.0` makes it reachable
-from other machines, which should only be done behind HTTPS.
+from other machines, which should only be done behind HTTPS. Set `TRUST_PROXY=1` when a reverse proxy (such as Caddy, in
+`deploy/`) is in front of the server, so sign-in limits count each visitor's own address from `X-Forwarded-For`.
+Stopping the server (Ctrl+C, or SIGTERM from systemd) finishes requests in progress and closes the database.
 
 ## Create the Founder account
 
@@ -41,10 +43,21 @@ node --disable-warning=ExperimentalWarning server/cli.mjs set-password client@ex
 
 That account's other sign-ins end, and the client signs in with the new password.
 
+## Back up
+
+```bash
+node --disable-warning=ExperimentalWarning server/cli.mjs backup /path/to/a/new/folder
+```
+
+This copies the database, the files folder and the signing key into a new folder. It works while the server is running.
+Restoring means stopping the server, copying those three items back into the data folder, and starting it again.
+The backup holds all customer data: keep copies somewhere other than the server computer.
+
 ## Tests
 
 ```bash
 node --disable-warning=ExperimentalWarning --test server/test/server.test.mjs
+node --disable-warning=ExperimentalWarning --test server/test/production.test.mjs
 ```
 
 These cover accounts, the table rules, optimistic saves, file storage, quotas, download links and the public pages.
@@ -63,5 +76,5 @@ python3 server/test/browser/video_creator.py  # Cinematic Studio: photos, clips,
   files, the Founder area (status and price), project deletion by the Founder, and the public inquiry form.
 - Not included: email (sign-up does not ask for confirmation, and password reset is done by the Founder as above),
   payments, the booking and portal pages (they still need a separate database), and any hosting.
-- Hosting: GitHub Pages serves only static files, so it cannot run this server. The server needs a host that runs Node and
-  keeps files between restarts, served over HTTPS. Choosing and paying for that host is a decision for the owner.
+- Hosting: GitHub Pages serves only static files, so it cannot run this server. The step-by-step setup for a server with
+  HTTPS and a persistent disk is in `deploy/README.md`. Choosing the host and the domain is a decision for the owner.

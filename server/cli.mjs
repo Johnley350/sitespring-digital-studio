@@ -2,6 +2,7 @@
 // Founder and password setup, run on the server computer. No email is needed.
 //   node --disable-warning=ExperimentalWarning server/cli.mjs founder <email> [full name]
 //   node --disable-warning=ExperimentalWarning server/cli.mjs set-password <email>
+//   node --disable-warning=ExperimentalWarning server/cli.mjs backup <new folder>
 // The password is typed in hidden. For scripted setup, SITESPRING_PASSWORD may hold it instead.
 import readline from 'node:readline';
 import path from 'node:path';
@@ -13,7 +14,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = process.env.SITESPRING_DATA_DIR || path.join(HERE, 'data');
 const USAGE = 'Usage:\n'
   + '  node server/cli.mjs founder <email> [full name]   create the Founder account, or make an account the Founder\n'
-  + '  node server/cli.mjs set-password <email>          set a new password (ends that account\'s other sign-ins)';
+  + '  node server/cli.mjs set-password <email>          set a new password (ends that account\'s other sign-ins)\n'
+  + '  node server/cli.mjs backup <new folder>           copy the database, files and signing key into a new folder';
 
 function askPassword() {
   if (process.env.SITESPRING_PASSWORD) return Promise.resolve(process.env.SITESPRING_PASSWORD);
@@ -35,6 +37,16 @@ function askPassword() {
 
 async function main() {
   const [command, rawEmail, ...rest] = process.argv.slice(2);
+  if (command === 'backup' && rawEmail) {
+    // Keep the new folder on another disk or computer; the server can keep running during the copy.
+    db.open(dataDir);
+    try {
+      console.log(`Backup written to ${db.backup(path.resolve(rawEmail))}`);
+    } finally {
+      db.close();
+    }
+    return;
+  }
   if (!command || !rawEmail || !['founder', 'set-password'].includes(command)) {
     console.log(USAGE);
     process.exitCode = 2;

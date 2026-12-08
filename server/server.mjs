@@ -342,7 +342,16 @@ function staticFile(req, res, url) {
 
 // ---------- routing ----------
 
-async function route(req, res, secret) {
+// Behind a reverse proxy (TRUST_PROXY=1) every visitor arrives from the proxy's address, so the visitor's address is the last
+// entry the proxy added to X-Forwarded-For. Without that setting, a visitor could send its own header, so only the socket address is used.
+export function clientIp(req, trustProxy) {
+  const socketIp = req.socket.remoteAddress || 'unknown';
+  if (!trustProxy) return socketIp;
+  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim().slice(0, 64)).filter(Boolean);
+  return forwarded.length ? forwarded[forwarded.length - 1] : socketIp;
+}
+
+async function route(req, res, secret, trustProxy = false) {
   const url = new URL(req.url, 'http://localhost');
   if (!url.pathname.startsWith('/api/')) {
     if (url.pathname === '/supabase-config.js') {
@@ -354,7 +363,7 @@ async function route(req, res, secret) {
   const name = url.pathname.slice(5);
   if (req.method === 'GET' && name.startsWith('files/')) return serveFile(req, res, name.slice(6), secret);
   if (req.method !== 'POST') return json(res, 405, { data: null, error: { message: 'Method not allowed.', code: '' } });
-  const ip = req.socket.remoteAddress || 'unknown';
+  const ip = clientIp(req, trustProxy);
   const token = bearerToken(req);
   const user = db.sessionUser(token);
 
@@ -384,11 +393,11 @@ async function route(req, res, secret) {
   return json(res, 404, { data: null, error: { message: 'Not found.', code: '' } });
 }
 
-export async function start({ port = 8080, host = '127.0.0.1', dataDir = path.join(HERE, 'data'), quotaBytes } = {}) {
+export async function start({ port = 8080, host = '127.0.0.1', dataDir = path.join(HERE, 'data'), quotaBytes, trustProxy = false } = {}) {
   db.open(dataDir, { quotaBytes });
   const secret = loadSecret(dataDir);
   const server = http.createServer((req, res) => {
-    route(req, res, secret).catch((error) => fail(res, error));
+    route(req, res, secret, trustProxy).catch((error) => fail(res, error));
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -397,13 +406,29 @@ export async function start({ port = 8080, host = '127.0.0.1', dataDir = path.jo
   return { server, url: `http://${host}:${server.address().port}`, dataDir };
 }
 
-// Run directly: node server/server.mjs  (PORT and HOST and SITESPRING_DATA_DIR may be set in the environment)
+// Run directly: node server/server.mjs
+// PORT, HOST, SITESPRING_DATA_DIR and TRUST_PROXY (1 when a reverse proxy such as Caddy forwards the visitors) may be set in the environment.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 8080;
   const host = process.env.HOST || '127.0.0.1';
   const dataDir = process.env.SITESPRING_DATA_DIR || path.join(HERE, 'data');
-  start({ port, host, dataDir }).then(({ url }) => {
-    console.log(`SiteSpring is running at ${url}`);
+  const trustProxy = process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
+  start({ port, host, dataDir, trustProxy }).then(({ server, url }) => {
+    console.log(`SiteSpring is running at ${url}${trustProxy ? ' (behind a proxy: visitor addresses come from X-Forwarded-For)' : ''}`);
+    // On a restart, finish the uploads and page loads in progress (up to 10 seconds), then close the database.
+    let stopping = false;
+    const stop = () => {
+      if (stopping) return;
+      stopping = true;
+      const forced = setTimeout(() => server.closeAllConnections(), 10_000);
+      server.close(() => {
+        clearTimeout(forced);
+        db.close();
+        process.exit(0);
+      });
+    };
+    process.on('SIGTERM', stop);
+    process.on('SIGINT', stop);
   }, (error) => {
     console.error('SiteSpring could not start:', error.message);
     process.exitCode = 1;

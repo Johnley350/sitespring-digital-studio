@@ -1,0 +1,31 @@
+# systemd service for SiteSpring. install.sh copies this file to /etc/systemd/system and fills in the Node.js path.
+[Unit]
+Description=SiteSpring server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sitespring
+Group=sitespring
+WorkingDirectory=/opt/sitespring
+EnvironmentFile=/etc/sitespring/sitespring.env
+ExecStart=__NODE__ --disable-warning=ExperimentalWarning server/server.mjs
+# Stop gracefully (finishes in-flight requests, closes the database), then restart after a failure.
+KillSignal=SIGTERM
+TimeoutStopSec=20
+Restart=on-failure
+RestartSec=5
+
+# Hardening: the service can write only to its data folder.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/sitespring
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

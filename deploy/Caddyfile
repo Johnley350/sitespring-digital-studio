@@ -1,0 +1,18 @@
+# Caddy serves the site over HTTPS (certificates are obtained and renewed automatically) and passes requests to SiteSpring.
+# install.sh replaces __DOMAIN__ with the domain name given on the command line.
+__DOMAIN__ {
+	encode zstd gzip
+
+	# SiteSpring checks the size of every upload itself; this is a second limit at the edge.
+	request_body {
+		max_size 60MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# SiteSpring listens only on this computer (127.0.0.1); Caddy adds the visitor's address to X-Forwarded-For.
+	reverse_proxy 127.0.0.1:8080
+}

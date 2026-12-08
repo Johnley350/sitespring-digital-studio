@@ -116,6 +116,7 @@ CREATE TABLE IF NOT EXISTS services (
 `;
 
 let db = null;
+let dataRoot = '';
 let filesDir = '';
 let quota = DEFAULT_QUOTA_BYTES;
 let lastStamp = 0;
@@ -124,6 +125,7 @@ let lastStamp = 0;
 export function open(dataDir, options = {}) {
   close();
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+  dataRoot = dataDir;
   filesDir = path.join(dataDir, 'files');
   fs.mkdirSync(filesDir, { recursive: true, mode: 0o700 });
   quota = options.quotaBytes || DEFAULT_QUOTA_BYTES;
@@ -135,6 +137,19 @@ export function open(dataDir, options = {}) {
 export function close() {
   if (db) db.close();
   db = null;
+}
+
+// Copies the database, the files folder and the signing key into a new folder. The database copy is taken with VACUUM INTO,
+// so it is consistent even while the server is running. The folder must not exist yet.
+export function backup(destDir) {
+  if (!db) throw new Error('The database is not open.');
+  if (fs.existsSync(destDir)) throw new Error(`${destDir} already exists. Choose a new folder for this backup.`);
+  fs.mkdirSync(destDir, { recursive: true, mode: 0o700 });
+  db.prepare('VACUUM INTO ?').run(path.join(destDir, 'sitespring.sqlite'));
+  if (fs.existsSync(filesDir)) fs.cpSync(filesDir, path.join(destDir, 'files'), { recursive: true });
+  const key = path.join(dataRoot, 'signing.key');
+  if (fs.existsSync(key)) fs.copyFileSync(key, path.join(destDir, 'signing.key'), fs.constants.COPYFILE_EXCL);
+  return destDir;
 }
 
 // ---------- small value checks ----------
