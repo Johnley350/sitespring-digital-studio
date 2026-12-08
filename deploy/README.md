@@ -56,13 +56,13 @@ stopped and started, its IP can change; then update the DuckDNS record.
 **5. Copy the project and install.** On the server, get the branch that contains this folder, then:
 
 ```bash
-git clone --branch workspace-server https://github.com/Johnley350/sitespring-digital-studio.git sitespring
+curl -fsSL -o sitespring.tar.gz https://github.com/Johnley350/sitespring-digital-studio/archive/refs/heads/workspace-server.tar.gz
+mkdir sitespring && tar -xzf sitespring.tar.gz -C sitespring --strip-components=1
 cd sitespring
 sudo bash deploy/install.sh sitespring-yourname.duckdns.org      # the subdomain from step 4
 ```
 
-If the GitHub repository is private, the server needs read access first (for example a GitHub deploy key). Nothing
-secret is stored in the repository itself.
+The repository is public, so no login is needed. Nothing secret is stored in it.
 
 The script checks Node.js and Caddy, creates a `sitespring` system user, installs the program to `/opt/sitespring`, keeps
 the data in `/var/lib/sitespring/data`, writes the service and Caddy settings, and starts everything. It can be run again
@@ -84,7 +84,7 @@ The application's own log: `sudo journalctl -u sitespring -n 100 --no-pager`.
 ## Everyday tasks
 
 - **Restart:** `sudo systemctl restart sitespring`
-- **Update to a new version:** `git pull` in the project folder, then `sudo bash deploy/install.sh sitespring-yourname.duckdns.org`
+- **Update to a new version:** download the archive again and run `sudo bash deploy/install.sh sitespring-yourname.duckdns.org` from the new folder (step 5). The data is kept.
 - **Change a client's password:** `sudo -u sitespring env SITESPRING_DATA_DIR=/var/lib/sitespring/data node --disable-warning=ExperimentalWarning /opt/sitespring/server/cli.mjs set-password client@example.com`
 - **Backups:** written nightly at 03:30 to `/var/backups/sitespring/` (newest 14 kept). Log: `/var/log/sitespring-backup.log`.
   Run one now with `sudo /usr/local/sbin/sitespring-backup`.
