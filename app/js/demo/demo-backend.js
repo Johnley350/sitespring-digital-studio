@@ -1,6 +1,7 @@
 // SiteSpring DEMO MODE: sample data only, kept in this browser's localStorage.
-// This file stands in for the Supabase library on the public demo. It makes no network requests and cannot reach
-// any Supabase project: createClient() accepts only "demo:" addresses. Demo sign-ins (not real accounts):
+// On the public demo this file stands in for the database library. It makes no network requests for "demo:" addresses.
+// Any other address is handed to the real SiteSpring server client (app/js/backend/http-client.js), never to a third party.
+// Demo sign-ins (not real accounts):
 //   client@demo.test / demo-client-1      founder@demo.test / demo-founder-1
 (function () {
   "use strict";
@@ -236,8 +237,12 @@
 
   var client = { auth: auth, from: function (table) { return new Query(table); }, storage: storage };
   window.supabase = {
-    createClient: function (url) {
-      if (!/^demo:/.test(String(url || ""))) throw new Error("Demo backend: only demo: addresses are allowed.");
+    createClient: function (url, key) {
+      if (!/^demo:/.test(String(url || ""))) {
+        if (window.__spHttpClient) return window.__spHttpClient.createClient(url, key);
+        throw new Error("Demo backend: only demo: addresses are allowed.");
+      }
+      banner();
       return client;
     },
   };
@@ -261,6 +266,4 @@
     bar.style.cssText = "background:#5b3a12;color:#fff;font:600 13px/1.45 system-ui,sans-serif;padding:8px 16px;text-align:center";
     document.body.insertBefore(bar, document.body.firstChild);
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", banner);
-  else banner();
 })();
