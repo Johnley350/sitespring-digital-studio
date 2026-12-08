@@ -1,0 +1,26 @@
+:root{--bg:#f5f7fb;--card:#fff;--tx:#142238;--mu:#617087;--bd:#e3eaf3;--pr:#2563eb;--ok:#16a34a;--bad:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1222;--card:#151d33;--tx:#e8edf8;--mu:#93a0bb;--bd:#26304a}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#0f1b3d;color:#fff}
+main{padding:20px;max-width:1150px;margin:0 auto}h2{margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-size:12px;text-transform:uppercase}
+button{background:var(--pr);color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit}.acts{display:flex;flex-wrap:wrap;gap:4px;min-width:150px}
+button.g{background:transparent;color:var(--pr);border:1px solid var(--bd);padding:4px 9px;margin-right:4px}header button.g{color:#fff;border-color:#fff6}button.g.on{background:var(--pr);color:#fff}button.d{color:var(--bad)}.mu{color:var(--mu)}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;margin-top:3px}label{display:block;margin-bottom:10px;color:var(--mu);font-size:12px}
+.tag{padding:1px 9px;border-radius:99px;font-size:12px;background:var(--bd)}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);width:min(480px,94vw);max-height:90vh}dialog::backdrop{background:#0008}
+.note{background:#fef3c7;color:#78350f;padding:10px 12px;border-radius:10px;margin-bottom:14px}.err{color:var(--bad)}
+.login{max-width:360px;margin:8vh auto}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 16px;border-radius:9px;display:none;z-index:9}
+@media(max-width:700px){main{padding:12px}.wrap table,.wrap tbody,.wrap tr,.wrap td{display:block;width:100%}.wrap tr.hd{display:none}.wrap tr{border:1px solid var(--bd);border-radius:10px;margin:0 0 10px;padding:6px 12px}.wrap td{border:0;padding:5px 0;white-space:normal}}
+
+/* booking-manage.js helper classes (no inline styles: the portal's CSP forbids them) */
+.m-end{align-self:end}.m-okb{border-color:var(--ok)}.m-fx{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.m-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 16px}.m-inl{display:inline-block;margin:0}
+.m-f1{flex:1;min-width:120px}.m-f2{flex:2;min-width:200px}.m-big{font-size:18px}.m-mb{margin-bottom:10px}.m-mt{margin-top:8px}.m-m0{margin:0}.m-lab{margin:0;color:inherit;font-size:inherit}
+.m-pre{white-space:pre-wrap;background:var(--bg);padding:10px;border-radius:8px;border:1px solid var(--bd)}.m-w130{width:130px}.m-w140{width:140px}.m-w64{width:64px}.m-w80{width:80px}.m-w90{width:90px}input.m-auto{width:auto}
+.m-warn{color:#8a5a00;font-weight:600}
+
+/* phone: table rows become cards with column names (labels set by booking-admin.js / booking-manage.js) */
+@media(max-width:700px){.wrap td{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;text-align:right;overflow-wrap:anywhere}.wrap td::before{content:attr(data-label);color:var(--mu);font-size:12px;text-transform:uppercase;text-align:left;flex:0 0 34%}.wrap td[data-label=""]::before,.wrap td[colspan]::before{content:none}.wrap td[data-label=""]{flex-wrap:wrap;justify-content:flex-start;text-align:left}.wrap td .row{justify-content:flex-start}}
+@media(max-width:700px){.m-hrs,.m-hrs tbody,.m-hrs tr,.m-hrs td{display:block;width:100%}.m-hrs td.m-w140{width:100%;padding-bottom:0}.m-hrs td{border:0;padding:4px 0}.m-hrs tr{border-bottom:1px solid var(--bd);padding:6px 0}.m-hrs input[type=time]{width:calc(50% - 14px);min-width:0}.m-pre{overflow-x:auto;max-width:100%}form.card input,form.card select,form.card textarea,.card input,.card select,.card textarea{max-width:100%;min-width:0;box-sizing:border-box}}

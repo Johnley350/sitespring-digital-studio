@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Pay booking deposit</title>
+<style>
+:root{--bg:#f1f5f9;--fg:#0f172a;--card:#fff;--mu:#475569;--ac:#0b5fff;--ok:#15803d;--er:#b91c1c}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e2e8f0;--card:#1e293b;--mu:#94a3b8;--ac:#38bdf8;--ok:#22c55e;--er:#f87171}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg);display:grid;place-items:center;min-height:100vh;padding:16px}
+.c{background:var(--card);border-radius:14px;padding:24px;max-width:460px;width:100%;box-shadow:0 4px 24px #0002}
+h1{font-size:1.2rem;margin:0 0 4px}.m{color:var(--mu);font-size:.92rem}.amt{font-size:2rem;font-weight:700;margin:12px 0}
+button{width:100%;min-height:48px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.ok{color:var(--ok)}.er{color:var(--er)}
+</style></head><body><main class="c" id="app" aria-live="polite"><h1>Booking deposit</h1><p class="m">Loading...</p></main>
+<script src="pay-config.js"></script>
+<script>
+/* Customer payment page for a booking deposit. The page never decides what is owed or whether it was paid: the server reads the amount from the
+   database, captures at PayPal itself, verifies it, and only then does the booking show "paid". The link holds a private random token, no personal data. */
+(function(){
+var app=document.getElementById('app'),q=new URLSearchParams(location.search),t=q.get('t')||'',api=((window.SITESPRING_PAYMENTS_CONFIG||{}).bookingApiBase||'').replace(/\/$/,'');
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function show(h){app.innerHTML='<h1>Booking deposit</h1>'+h}
+function money(c){return '$'+(Number(c)/100).toFixed(2)+' USD'}
+function t12(x){var h=+String(x).slice(0,2),m=String(x).slice(3,5);return(h%12||12)+':'+m+' '+(h<12?'AM':'PM')}
+function fdate(d){var p=String(d).split('-'),x=new Date(+p[0],+p[1]-1,+p[2]);return isNaN(x)?esc(d):x.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}
+function call(path,opt){return fetch(api+'/'+path,opt).then(function(r){return r.json().catch(function(){return{}}).then(function(b){return{ok:r.ok,status:r.status,body:b}})})}
+function post(path,b){return call(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}
+if(!/^[0-9a-f]{64}$/.test(t))return show('<p class="er">This payment link is not valid. Please contact the business for a new one.</p>');
+if(!api)return show('<p class="m">Online payment is not available yet. Please contact the business to pay your deposit.</p>');
+function load(){return call('status?t='+encodeURIComponent(t))}
+function what(i){return '<p class="m">'+esc(i.business)+' &middot; '+esc(i.service)+'<br>'+fdate(i.date)+' at '+esc(t12(i.time))+'</p>'}
+function view(i,note){
+ var p=i.payment_status;
+ if(p==='paid'||p==='partially_refunded')return show(what(i)+'<p class="amt ok">Deposit received</p><p class="m">Thank you. Your deposit of '+esc(money(i.deposit_cents))+' is paid. Your appointment is still <b>not confirmed</b> until '+esc(i.business)+' approves it; they will contact you.</p>');
+ if(p==='refunded')return show(what(i)+'<p class="m">This deposit has been refunded.</p>');
+ if(p==='needs_review')return show(what(i)+'<p class="m"><b>We received a payment and need to check it.</b> Please do not pay again. Contact '+esc(i.business)+' with your booking details.</p>');
+ if(p!=='awaiting'||['cancelled','rejected','completed'].indexOf(i.booking_status)>=0)return show(what(i)+'<p class="m">This request is no longer open for payment (it may have been released because the deposit was not paid in time). Please book again or contact '+esc(i.business)+'.</p>');
+ show((note||'')+what(i)+'<p class="m">Deposit to hold your request</p><p class="amt">'+esc(money(i.deposit_cents))+'</p><button id="pay">Pay with PayPal</button><p class="m">You will be taken to PayPal. Your deposit counts as paid only after PayPal confirms it to us. Your appointment is not confirmed until the business approves it.</p>');
+ document.getElementById('pay').onclick=function(){var b=this;b.disabled=true;b.textContent='Opening PayPal...';
+  post('create-order',{token:t}).then(function(r){if(r.ok&&/^https:\/\/(www\.)?(sandbox\.)?paypal\.com\//.test(r.body.approveUrl||''))location.href=r.body.approveUrl;else{b.disabled=false;b.textContent='Pay with PayPal';err(r.body&&r.body.error)}}).catch(function(){b.disabled=false;b.textContent='Pay with PayPal';err()})}
+}
+function err(code){var m={ALREADY_PAID:'This deposit is already paid.',NOT_PAYABLE:'This request can no longer be paid online.',TOO_MANY_ORDERS:'Too many payment attempts. Please contact the business.',NOT_CONFIGURED:'Online payment is not available yet.',LIVE_NOT_APPROVED:'Online payment is not available yet.'}[code]||'Something went wrong. Nothing was charged. Please try again or contact the business.';var p=document.createElement('p');p.className='er';p.textContent=m;app.appendChild(p)}
+function poll(n){load().then(function(r){if(r.ok&&r.body.payment_status!=='awaiting')return view(r.body);
+ if(n>0){show('<p class="m">Payment submitted. Waiting for PayPal to confirm...</p>');return setTimeout(function(){poll(n-1)},3000)}
+ show('<p class="m">We have not received PayPal\'s confirmation yet. If you completed payment, <b>do not pay again</b>: it will show here once PayPal confirms. Otherwise contact the business.</p>')}).catch(function(){err()})}
+if(q.get('return')){var order=q.get('token')||'';history.replaceState(null,'',location.pathname+'?t='+t);
+ /* Coming back from PayPal is NOT proof of payment. This only asks the server to capture and verify; the status below comes from the database. */
+ post('capture',{token:t,orderId:order}).then(function(){poll(20)}).catch(function(){poll(20)})}
+else load().then(function(r){if(!r.ok)return show('<p class="er">This payment link is not valid. Please contact the business for a new one.</p>');view(r.body,q.get('cancel')?'<p class="m">Payment was cancelled. Nothing was charged.</p>':'')}).catch(function(){err()});
+})();
+</script></body></html>

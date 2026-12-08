@@ -1,0 +1,29 @@
+/* Neutral default styling for the SiteSpring booking widget. Override the variables to match a client's brand. */
+form[data-bk-business]{--bk-accent:#1f4d3a;--bk-ink:#1d1d1f;--bk-line:#c9c9ce;--bk-bad:#a31f1f;--bk-ok:#1f6b3a;font:16px/1.5 system-ui,sans-serif;color:var(--bk-ink);max-width:34rem}
+form[data-bk-business] label{display:block;margin:.8rem 0 .2rem;font-weight:600}
+form[data-bk-business] input,form[data-bk-business] select,form[data-bk-business] textarea{width:100%;box-sizing:border-box;font:inherit;padding:.55rem .6rem;border:1px solid var(--bk-line);border-radius:6px;background:#fff;color:inherit}
+form[data-bk-business] .row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+@media(max-width:560px){form[data-bk-business] .row{grid-template-columns:1fr}}
+form[data-bk-business] .fine{font-size:.85rem;color:#555;font-weight:400}
+form[data-bk-business] .err{display:block;color:var(--bk-bad);font-size:.85rem;min-height:1em;font-weight:400}
+form[data-bk-business] fieldset.times{border:0;padding:0;margin:.8rem 0 0}
+form[data-bk-business] .times legend{font-weight:600;padding:0}
+form[data-bk-business] #slots{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.3rem}
+form[data-bk-business] .slot{margin:0;font-weight:500}
+form[data-bk-business] .slot input{position:absolute;opacity:0;width:1px;height:1px}
+form[data-bk-business] .slot span{display:inline-block;padding:.45rem .8rem;border:1px solid var(--bk-line);border-radius:999px;cursor:pointer;background:#fff}
+form[data-bk-business] .slot input:checked+span{background:var(--bk-accent);border-color:var(--bk-accent);color:#fff}
+form[data-bk-business] .slot input:focus-visible+span{outline:3px solid var(--bk-accent);outline-offset:2px}
+form[data-bk-business] .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+form[data-bk-business] button[type=submit]{margin-top:1rem;padding:.7rem 1.2rem;border:0;border-radius:6px;background:var(--bk-accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+form[data-bk-business] button[disabled]{opacity:.55;cursor:not-allowed}
+form[data-bk-business] .status{margin-top:1rem;padding:.8rem 1rem;border-radius:6px;border:1px solid var(--bk-line)}
+form[data-bk-business] .status.ok{border-color:var(--bk-ok)}form[data-bk-business] .status.bad{border-color:var(--bk-bad)}
+form[data-bk-business] .ref{font-family:ui-monospace,monospace;font-weight:700;letter-spacing:.06em}
+
+/* Mobile: comfortable 44px touch targets, no iOS zoom on focus, full-width action */
+form[data-bk-business] input,form[data-bk-business] select,form[data-bk-business] textarea{min-height:44px;font-size:16px}
+form[data-bk-business] .slot span{min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;padding:.4rem 1rem}
+form[data-bk-business] button[type=submit]{min-height:48px}
+@media(max-width:560px){form[data-bk-business] button[type=submit]{width:100%}form[data-bk-business] #slots{gap:.5rem}form[data-bk-business] .slot{flex:1 1 calc(33% - .5rem);min-width:6.2rem}form[data-bk-business] .slot span{width:100%;justify-content:center;box-sizing:border-box}}
+@media(prefers-reduced-motion:reduce){form[data-bk-business] *{transition:none!important}}

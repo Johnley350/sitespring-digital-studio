@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://*.supabase.co; font-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SiteSpring Workspace</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#/">SiteSpring</a>
+  <nav id="nav" aria-label="Main"></nav>
+  <div class="who" id="who"></div>
+</header>
+<main id="view" class="wrap" tabindex="-1"><p class="muted">Loading your workspace…</p></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p class="notice-line">This workspace needs JavaScript to run.</p></noscript>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../supabase-config.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

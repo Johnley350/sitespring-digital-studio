@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>SiteSpring Admin</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--tx:#142238;--mu:#617087;--bd:#e3eaf3;--pr:#2563eb;--ok:#16a34a;--bad:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1222;--card:#151d33;--tx:#e8edf8;--mu:#93a0bb;--bd:#26304a}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh}
+nav{width:200px;background:#0f1b3d;color:#cfd8f0;padding:14px 10px;position:sticky;top:0;height:100vh;overflow:auto;flex-shrink:0}
+nav b{display:block;color:#fff;margin:0 8px 12px;font-size:16px}nav a{display:block;padding:8px 10px;border-radius:8px;cursor:pointer;margin-bottom:2px}nav a.on,nav a:hover{background:#2563eb;color:#fff}
+main{flex:1;min-width:0;padding:20px;max-width:1150px}h2{margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:16px}.kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}.kpi b{display:block;font-size:21px}.kpi small{color:var(--mu)}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-size:12px;text-transform:uppercase}
+button{background:var(--pr);color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit}.acts{display:flex;flex-wrap:wrap;gap:4px;min-width:150px}button.g.on{background:var(--pr);color:#fff}button.g{background:transparent;color:var(--pr);border:1px solid var(--bd);padding:4px 9px;margin-right:4px}button.d{color:var(--bad)}.mu{color:var(--mu)}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;margin-top:3px}label{display:block;margin-bottom:10px;color:var(--mu);font-size:12px}
+.tag{padding:1px 9px;border-radius:99px;font-size:12px;background:var(--bd)}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);width:min(480px,94vw);max-height:90vh}dialog::backdrop{background:#0008}
+.note{background:#fef3c7;color:#78350f;padding:10px 12px;border-radius:10px;margin-bottom:14px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 16px;border-radius:9px;display:none;z-index:9}
+@media(max-width:800px){body{display:block}nav{width:100%;height:auto;position:static;display:flex;flex-wrap:wrap;overflow:visible;gap:4px}nav b{display:none}nav a{white-space:nowrap}main{padding:14px}}
+@media(max-width:700px){.wrap{padding:10px}.wrap svg{max-width:100%;height:auto}.wrap table,.wrap tbody,.wrap tr,.wrap td{display:block;width:100%}.wrap tr.hd{display:none}.wrap tr{border:1px solid var(--bd);border-radius:10px;margin:0 0 10px;padding:6px 12px;background:var(--bg)}.wrap td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:6px 0;white-space:normal;text-align:right;overflow-wrap:anywhere}.wrap td::before{content:attr(data-label);color:var(--mu);font-size:12px;text-transform:uppercase;text-align:left;flex:0 0 36%}.wrap td[data-label=""]::before,.wrap td[colspan]::before{content:none}.wrap td[data-label=""]{flex-wrap:wrap;justify-content:flex-start;gap:8px;padding-top:10px}button{min-height:40px}button.g{padding:8px 12px;margin:0}}
+
+/* booking-manage.js helper classes (no inline styles: the portal's CSP forbids them) */
+.m-end{align-self:end}.m-okb{border-color:var(--ok)}.m-fx{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.m-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 16px}.m-inl{display:inline-block;margin:0}
+.m-f1{flex:1;min-width:120px}.m-f2{flex:2;min-width:200px}.m-big{font-size:18px}.m-warn{color:#8a5a00;font-weight:600}.m-mb{margin-bottom:10px}.m-mt{margin-top:8px}.m-m0{margin:0}.m-lab{margin:0;color:inherit;font-size:inherit}
+.m-pre{white-space:pre-wrap;background:var(--bg);padding:10px;border-radius:8px;border:1px solid var(--bd)}.m-w130{width:130px}.m-w140{width:140px}.m-w64{width:64px}.m-w80{width:80px}.m-w90{width:90px}input.m-auto{width:auto}
+@media(max-width:700px){.m-hrs,.m-hrs tbody,.m-hrs tr,.m-hrs td{display:block;width:100%}.m-hrs td.m-w140{width:100%;padding-bottom:0}.m-hrs td{border:0;padding:4px 0}.m-hrs tr{border-bottom:1px solid var(--bd);padding:6px 0}.m-hrs input[type=time]{width:calc(50% - 14px);min-width:0}.m-pre{overflow-x:auto;max-width:100%}form.card input,form.card select,form.card textarea,.card input,.card select,.card textarea{max-width:100%;min-width:0;box-sizing:border-box}}
+</style></head><body>
+<nav id="nav"></nav><main id="main"><div class="card">Loading…</div></main><dialog id="dlg"></dialog><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="supabase-config.js"></script>
+<script src="booking-admin.js"></script>
+<script src="booking-manage.js"></script>
+<script src="pay-config.js"></script>
+<script src="invoice-split.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+(+n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const sum=(a,k)=>a.reduce((s,x)=>s+(+x[k]||0),0),today=()=>new Date().toISOString().slice(0,10);
+const cfg=window.SITESPRING_SUPABASE_CONFIG||{};
+let sb,user,C={},V='dashboard',idle;
+const PS=['pending','active','review','completed','on_hold','cancelled'],TS=['todo','doing','done'],IS=['draft','sent','paid','overdue','void'],RS=['new','reviewing','quoted','accepted','declined','converted','spam'];
+const clients=()=>(C.clients||[]).map(c=>[c.id,c.full_name]),projects=()=>(C.projects||[]).map(p=>[p.id,p.project_name]);
+// field: [key,label,type,options,required]
+const E={
+service_requests:{t:'Inquiries',o:'created_at',c:['full_name','email','service_type','status','created_at'],f:[['full_name','Name','text',0,1],['email','Email','email',0,1],['business_name','Business','text'],['service_type','Service','text',0,1],['status','Status','select',RS,1],['message','Message','textarea']]},
+clients:{t:'Clients',o:'created_at',c:['full_name','business_name','email','phone'],f:[['full_name','Name','text',0,1],['business_name','Business','text'],['email','Email','email',0,1],['phone','Phone','text']]},
+projects:{t:'Projects',o:'created_at',c:['project_name','client_id','service_type','status','price','due_date'],f:[['project_name','Project','text',0,1],['client_id','Client','select',clients],['service_type','Service','text',0,1],['status','Status','select',PS,1],['price','Price','number'],['due_date','Due','date'],['description','Notes','textarea']]},
+tasks:{t:'Tasks',o:'created_at',c:['title','project_id','status','due_date'],f:[['title','Task','text',0,1],['project_id','Project','select',projects,1],['status','Status','select',TS,1],['due_date','Due','date']]},
+invoices:{t:'Invoices',o:'created_at',c:['invoice_number','client_id','amount','status','due_date','paid_at'],f:[['client_id','Client','select',clients,1],['project_id','Project','select',projects],['description','Description','textarea'],['amount','Amount','number',0,1],['status','Status','select',IS,1],['due_date','Due','date']]},
+expenses:{t:'Expenses',o:'expense_date',c:['description','category','vendor','amount','expense_date'],f:[['description','Description','text',0,1],['category','Category','select',['Software','Hosting/Domains','Ads','Contractors','Tools','Other'],1],['vendor','Vendor','text'],['amount','Amount','number',0,1],['expense_date','Date','date',0,1]]},
+services:{t:'Services & Pricing',o:'sort_order',c:['name','category','price_from','is_active','sort_order'],f:[['name','Name','text',0,1],['category','Category','select',['Website','Brand','Marketing','Other'],1],['description','Description','textarea'],['price_from','Starting price (blank = custom quote)','number'],['price_note','Price note','text'],['is_active','Show on site','select',[['true','Yes'],['false','No']],1],['sort_order','Order','number']]}
+};
+const TABLES=[...Object.keys(E),'payments','settings','deliverables'];
+// Optional CRM tables (prospects, quotes). They only appear when the CRM migration has been applied; they are never in TABLES so a missing table never shows an error.
+const prospectsSel=()=>(C.prospects||[]).map(p=>[p.id,p.business_name]);
+const STG=['new','contacted','replied','meeting','proposal','won','lost','not_a_fit'],QS=['draft','sent','accepted','declined','expired'];
+const EOPT={
+prospects:{t:'Prospects',o:'next_follow_up',c:['business_name','city','stage','next_follow_up','last_contacted'],f:[['business_name','Business','text',0,1],['contact_name','Contact person','text'],['email','Email','email'],['phone','Phone','text'],['website','Website','text'],['city','City','text'],['state','State (2 letters, e.g. FL)','text'],['industry','Industry','text'],['source','Where you found them','text'],['stage','Stage','select',STG,1],['last_contacted','Last contacted','date'],['next_follow_up','Next follow-up','date'],['notes','Notes','textarea']]},
+quotes:{t:'Quotes',o:'created_at',c:['quote_number','client_id','prospect_id','title','amount','status','valid_until'],f:[['title','Quote title','text',0,1],['client_id','Client (if already a client)','select',clients],['prospect_id','Prospect (if not a client yet)','select',prospectsSel],['amount','Total amount','number',0,1],['deposit_percent','Deposit % (default 25)','number'],['status','Status','select',QS,1],['valid_until','Valid until','date'],['notes','Scope / notes','textarea']]}};
+const addDays=n=>{const d=new Date(today()+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const nm=(t,id)=>{const r=(C[t]||[]).find(x=>x.id===id);return r?(r.full_name||r.project_name||r.business_name):'-'};
+function cell(k,r){const v=r[k];if(k==='client_id')return esc(nm('clients',v));if(k==='project_id')return esc(nm('projects',v));if(k==='prospect_id')return v?esc(nm('prospects',v)):'-';
+if(['amount','price','price_from'].includes(k))return v==null?'Custom quote':money(v);
+if(k==='status'||k==='stage')return`<span class="tag">${esc(v)}</span>`;if(k==='is_active')return v?'Yes':'No';
+if(k==='created_at'||k==='paid_at')return esc(String(v||'').slice(0,10));return esc(v==null?'':v)}
+function listHTML(k){const e=E[k],rows=C[k]||[];
+return`<div class="top"><h2>${e.t}</h2><button data-a="add" data-k="${k}">+ Add</button></div><div class="card wrap"><table><tr>${e.c.map(c=>`<th>${c.replace(/_/g,' ')}</th>`).join('')}<th></th></tr>`+
+(rows.map(r=>`<tr>${e.c.map(c=>`<td>${cell(c,r)}</td>`).join('')}<td><button class="g" data-a="edit" data-k="${k}" data-id="${r.id}">Edit</button>${k==='service_requests'&&!r.client_id&&!['converted','spam','declined'].includes(r.status)?`<button class="g" data-a="convert" data-id="${r.id}">→ Client + project</button>`:''}${k==='prospects'&&!['won','lost','not_a_fit'].includes(r.stage)?`<button class="g" data-a="followup" data-id="${r.id}">Followed up (+3 days)</button>`:''}${k==='prospects'&&r.stage!=='won'?`<button class="g" data-a="p2c" data-id="${r.id}">Won → client</button>`:''}${k==='quotes'&&r.status==='accepted'&&r.client_id?`<button class="g" data-a="quoteinv" data-id="${r.id}">Create draft invoices</button>`:''}${k==='invoices'&&r.status!=='paid'&&r.status!=='void'?`<button class="g" data-a="paid" data-id="${r.id}">Mark paid</button>`:''}${k==='invoices'&&r.pay_token&&PAYAPI()&&['sent','overdue'].includes(r.status)?`<button class="g" data-a="paylink" data-id="${r.id}">Copy pay link</button>`:''}${k==='invoices'&&r.pay_token&&r.status==='draft'&&(r.kind||'full')==='full'&&Number(r.amount)>0?`<button class="g" data-a="split" data-id="${r.id}">Split 25/75</button>`:''}${k==='invoices'&&r.status==='paid'?`<button class="g d" data-a="refund" data-id="${r.id}">Refund</button>`:`<button class="g d" data-a="del" data-k="${k}" data-id="${r.id}">Delete</button>`}</td></tr>`).join('')||`<tr><td colspan="9" style="color:var(--mu)">Nothing here yet.</td></tr>`)+'</table></div>'}
+const months=()=>{const a=[],d=new Date();for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);a.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'))}return a};
+let BK=false,BKR=null;
+const t12=t=>{const h=+String(t).slice(0,2),m=String(t).slice(3,5);return(h%12||12)+':'+m+' '+(h<12?'AM':'PM')};
+function bkKpi(){if(!BK||!window.BKAdmin)return'';const k=BKAdmin.kpis(C.bk_appointments||[]);return`<div class="grid"><div class="kpi"><small>Booking requests pending (all businesses)</small><b>${k.pending}${C.bk_cut?'+':''}</b></div><div class="kpi"><small>Bookings approved, upcoming</small><b>${k.upcoming}${C.bk_cut?'+':''}</b></div></div>`}
+function goalHTML(paid){const g=(C.settings||[]).find(x=>x.key==='monthly_goal'),goal=(g&&+String(g.value).replace(/[^0-9.]/g,''))||10000,m=today().slice(0,7),got=sum(paid.filter(i=>(i.paid_at||'').startsWith(m)),'amount'),pct=Math.min(100,Math.round(got/goal*100));
+return`<div class="card"><b>This month's revenue vs goal:</b> ${money(got)} of ${money(goal)} (${Math.round(got/goal*100)}%)<div style="background:#e5e7eb;border-radius:99px;height:12px;margin-top:8px"><div style="width:${pct}%;background:#16a34a;height:12px;border-radius:99px"></div></div><small>Counts only invoices marked paid in ${esc(m)}. Change the goal in Settings.</small></div>`}
+function crmDash(){if(!E.prospects&&!E.quotes)return'';const P=C.prospects||[],Q=C.quotes||[],open=P.filter(p=>!['won','lost','not_a_fit'].includes(p.stage)),due=open.filter(p=>p.next_follow_up&&p.next_follow_up<=today()).sort((a,b)=>String(a.next_follow_up).localeCompare(String(b.next_follow_up))),oq=Q.filter(q=>['draft','sent'].includes(q.status));
+const stages=STG.map(s=>s+': '+P.filter(p=>p.stage===s).length).join(' · ');
+return`<div class="grid"><div class="kpi"><small>Open prospects</small><b>${open.length}</b></div><div class="kpi"><small>Follow-ups due</small><b>${due.length}</b></div><div class="kpi"><small>Open quotes</small><b>${oq.length} · ${money(sum(oq,'amount'))}</b></div><div class="kpi"><small>Accepted quotes</small><b>${Q.filter(q=>q.status==='accepted').length}</b></div></div>
+<div class="card wrap"><b>Follow-ups due today or overdue</b><table><tr><th>business</th><th>stage</th><th>due</th><th>contact</th></tr>${due.slice(0,10).map(p=>`<tr><td>${esc(p.business_name)}</td><td><span class="tag">${esc(p.stage)}</span></td><td>${esc(p.next_follow_up)}</td><td>${esc(p.email||p.phone||'')}</td></tr>`).join('')||'<tr><td colspan="4" style="color:var(--mu)">None due. Nice.</td></tr>'}</table><small>Pipeline: ${esc(stages)}</small></div>`}
+async function followUp(id){const p=(C.prospects||[]).find(x=>x.id===id);if(!p)return;if(await run(sb.from('prospects').update({last_contacted:today(),next_follow_up:addDays(3),stage:p.stage==='new'?'contacted':p.stage}).eq('id',id),'Follow-up logged; next one in 3 days'))await loadAll()}
+async function prospectToClient(id){const p=(C.prospects||[]).find(x=>x.id===id);if(!p)return;let em=(p.email||'').trim();if(!em)em=(prompt('This prospect has no email. Enter the client email to create the client record:')||'').trim();if(!em)return;
+if((C.clients||[]).some(c=>(c.email||'').toLowerCase()===em.toLowerCase()))return toast('A client with this email already exists. Open Clients instead.');
+if(!confirm('Create client "'+(p.contact_name||p.business_name)+'" and mark this prospect as won?'))return;
+const c=await run(sb.from('clients').insert({full_name:p.contact_name||p.business_name,business_name:p.business_name,email:em,phone:p.phone||null}).select().single());if(!c)return;
+if(await run(sb.from('prospects').update({stage:'won',next_follow_up:null}).eq('id',id),'Client created and prospect marked won'))await loadAll()}
+async function quoteToInvoices(id){const q=(C.quotes||[]).find(x=>x.id===id);if(!q||q.status!=='accepted'||!q.client_id||!(Number(q.amount)>0))return;
+if((C.invoices||[]).some(i=>String(i.description||'').startsWith('Quote '+q.quote_number)))return toast('Invoices for '+q.quote_number+' already exist.');
+const tot=Math.round(Number(q.amount)*100),dp=Math.round(tot*(q.deposit_percent==null?25:q.deposit_percent)/100),bal=tot-dp;
+if(!confirm('Create DRAFT invoices for '+q.quote_number+': deposit '+money(dp/100)+' and balance '+money(bal/100)+'? Nothing is sent or charged.'))return;
+const rows=[];if(dp>0)rows.push({client_id:q.client_id,amount:dp/100,status:'draft',description:'Quote '+q.quote_number+' - '+q.title+' (deposit)'});if(bal>0)rows.push({client_id:q.client_id,amount:bal/100,status:'draft',description:'Quote '+q.quote_number+' - '+q.title+' (balance)'});
+if(await run(sb.from('invoices').insert(rows),'Draft invoices created'))await loadAll()}
+function dash(){const inv=C.invoices||[],paid=inv.filter(i=>i.status==='paid'),ex=C.expenses||[],r=sum(paid,'amount'),x=sum(ex,'amount');
+const unpaid=inv.filter(i=>['sent','overdue'].includes(i.status));const od=unpaid.filter(i=>i.due_date&&i.due_date<today());
+const K=(a,b)=>`<div class="kpi"><small>${a}</small><b>${b}</b></div>`;
+const ms=months(),R=ms.map(m=>sum(paid.filter(i=>(i.paid_at||'').startsWith(m)),'amount')),X=ms.map(m=>sum(ex.filter(i=>(i.expense_date||'').startsWith(m)),'amount')),mx=Math.max(1,...R,...X);
+const bars=ms.map((m,i)=>`<rect x="${i*90+15}" y="${170-R[i]/mx*150}" width="30" height="${R[i]/mx*150}" fill="#16a34a"/><rect x="${i*90+47}" y="${170-X[i]/mx*150}" width="30" height="${X[i]/mx*150}" fill="#dc2626"/><text x="${i*90+15}" y="190" font-size="11" fill="currentColor">${m}</text>`).join('');
+return`<h2>Dashboard</h2><div class="grid">${K('Revenue (paid)',money(r))}${K('Expenses',money(x))}${K('Profit',money(r-x))}${K('Paid invoices',paid.length+' · '+money(r))}${K('Unpaid invoices',unpaid.length+' · '+money(sum(unpaid,'amount')))}${K('Refunded',money(sum((C.payments||[]).filter(x=>x.payment_status==='refunded'),'amount')))}${K('Overdue invoices',od.length)}${K('New inquiries',(C.service_requests||[]).filter(s=>s.status==='new').length)}${K('Active projects',(C.projects||[]).filter(p=>p.status==='active').length)}${K('Open tasks',(C.tasks||[]).filter(t=>t.status!=='done').length)}</div>${bkKpi()}${goalHTML(paid)}<div class="card wrap"><b>Last 6 months: <span style="color:#16a34a">revenue</span> vs <span style="color:#dc2626">expenses</span></b><svg viewBox="0 0 540 200" width="100%" style="min-width:480px">${bars}</svg></div>${crmDash()}${activityHTML()}`}
+function activityHTML(){const ev=[];
+(C.service_requests||[]).forEach(x=>ev.push([x.created_at,'Inquiry',(x.full_name||'')+' - '+(x.service_type||'')]));
+(C.invoices||[]).forEach(x=>ev.push([x.created_at,'Invoice',x.invoice_number+' '+money(x.amount)+' ('+x.status+')']));
+(C.payments||[]).forEach(x=>ev.push([x.updated_at||x.created_at,'Payment',money(x.amount)+' '+x.payment_status]));
+(C.projects||[]).forEach(x=>ev.push([x.created_at,'Project',x.project_name]));
+(C.expenses||[]).forEach(x=>ev.push([x.created_at,'Expense',(x.description||'')+' '+money(x.amount)]));
+ev.sort((a,b)=>String(b[0]||'').localeCompare(String(a[0]||'')));
+return`<div class="card wrap"><b>Recent activity</b><table>`+(ev.slice(0,8).map(e=>`<tr><td>${esc(String(e[0]||'').slice(0,10))}</td><td><span class="tag">${e[1]}</span></td><td>${esc(e[2])}</td></tr>`).join('')||`<tr><td style="color:var(--mu)">No activity yet.</td></tr>`)+'</table></div>'}
+const PAYAPI=()=>((window.SITESPRING_PAYMENTS_CONFIG||{}).apiBase||'');
+async function payLink(id){const i=(C.invoices||[]).find(x=>x.id===id);if(!i||!i.pay_token)return;const u=new URL('pay.html?t='+i.pay_token,location.href).href;try{await navigator.clipboard.writeText(u);toast('Pay link copied. Anyone with it can pay this invoice, so send it only to the customer.')}catch(e){prompt('Copy this pay link:',u)}}
+async function splitInvoice(id){const i=(C.invoices||[]).find(x=>x.id===id);if(!i||i.status!=='draft'||Number(i.amount)<=0)return;
+let sp;try{sp=SiteSpringInvoiceSplit.splitAmounts(Math.round(Number(i.amount)*100),25)}catch(e){return toast('Cannot split this invoice: '+e.message)}
+const total=sp.totalCents,dep=sp.depositCents,bal=sp.balanceCents;
+if(!confirm('Split draft '+i.invoice_number+' ('+money(total/100)+') into a 25% deposit of '+money(dep/100)+' (this invoice) and a new draft balance invoice of '+money(bal/100)+'? Both stay drafts until you send them.'))return;
+const r1=await sb.from('invoices').update({amount:dep/100,kind:'deposit',description:((i.description||'')+' (25% deposit)').trim()}).eq('id',id).eq('status','draft');
+if(r1.error)return toast('Could not split: '+r1.error.message);
+const r2=await sb.from('invoices').insert({client_id:i.client_id,project_id:i.project_id,amount:bal/100,kind:'balance',status:'draft',description:((i.description||'')+' (remaining 75% balance)').trim(),due_date:i.due_date});
+if(r2.error)return toast('Deposit updated but the balance invoice failed: '+r2.error.message+'. Create the balance invoice manually.');
+toast('Split into deposit and balance drafts.');await loadAll();render()}
+function evPanel(){const ev=(C.paypal_webhook_events||[]);if(!ev.length)return'';const bad=ev.filter(e=>['needs_review','failed'].includes(e.status));
+return`<div class="card wrap"><b>PayPal events</b> (latest 50; ${bad.length} need attention). Needs review means PayPal sent something that was NOT recorded automatically (amount mismatch, unknown order, second payment, refund). Check it in your PayPal account before acting.<table><tr><th>received</th><th>type</th><th>status</th><th>note</th><th>PayPal id</th></tr>`+ev.map(e=>`<tr><td>${esc(String(e.received_at||'').slice(0,16).replace('T',' '))}</td><td>${esc(e.event_type)}</td><td><span class="tag">${esc(e.status)}</span></td><td>${esc(e.note||'')}</td><td>${esc(e.resource_id||'')}</td></tr>`).join('')+'</table></div>'}
+function payments(){const p=C.payments||[],inv=C.invoices||[],paidInv=inv.filter(i=>i.status==='paid'),tp=sum(p.filter(x=>x.payment_status==='paid'),'amount'),tr=sum(p.filter(x=>x.payment_status==='refunded'),'amount'),ti=sum(paidInv,'amount'),ok=Math.abs(tp-ti)<0.005;
+const num=id=>{const i=inv.find(x=>x.id===id);return i?i.invoice_number:'(none)'};
+return`<div class="top"><h2>Payments</h2></div><div class="note">Payments marked PayPal were recorded automatically only after PayPal confirmed them through a verified server-side webhook. All other payments here were recorded by hand after money arrived outside this website (bank transfer, cash, check or another method). Manual recording stays available for bank transfer, cash, check and similar. Payments are read-only: they are created by Mark paid and reversed by Refund on an invoice. Recording a refund only updates these records; it does not send any money back to the customer.</div><div class="grid"><div class="kpi"><small>Paid payments</small><b>${money(tp)}</b></div><div class="kpi"><small>Refunded</small><b>${money(tr)}</b></div><div class="kpi"><small>Paid invoices</small><b>${money(ti)}</b></div></div><div class="card"><b>Check:</b> paid payments ${money(tp)} vs paid invoices ${money(ti)} - ${ok?'<span style="color:#16a34a">match</span>':'<span style="color:#dc2626">MISMATCH, investigate</span>'}</div>${evPanel()}<div class="card wrap"><table><tr><th>date</th><th>invoice</th><th>amount</th><th>status</th><th>how recorded</th><th>reference</th></tr>`+(p.slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))).map(x=>`<tr><td>${esc(String(x.created_at||'').slice(0,10))}</td><td>${esc(num(x.invoice_id))}</td><td>${money(x.amount)}</td><td><span class="tag">${esc(x.payment_status||'')}</span></td><td>${x.provider==='paypal'?'PayPal (confirmed by verified webhook)':'Manual (outside the website)'}</td><td>${esc(x.external_payment_reference||'')}</td></tr>`).join('')||`<tr><td colspan="6" style="color:var(--mu)">No payments recorded yet.</td></tr>`)+'</table></div>'}
+const SKEYS=[["business_name", "Business name"], ["business_email", "Business email"], ["payment_instructions", "How customers pay you (shown in your quotes; edit freely)"], ["quote_terms", "Default quote terms (revisions, timeline, what is not included)"], ["monthly_goal", "Monthly revenue goal in dollars (numbers only, default 10000)"]];
+function settingsView(){const g=k=>{const s=(C.settings||[]).find(x=>x.key===k);return s&&typeof s.value==='string'?s.value:''};
+return`<div class="top"><h2>Business settings</h2></div><div class="note">These are your own notes, stored privately in the database and visible only to the admin. They are not shown on the public website or on invoices yet.</div><div class="card">`+SKEYS.map(([k,l])=>`<label>${esc(l)}<textarea id="s_${k}" rows="${k.includes('terms')||k.includes('payment')?4:1}" maxlength="2000">${esc(g(k))}</textarea></label>`).join('')+`<button data-a="savesettings">Save settings</button></div>`}
+async function saveSettings(){const rows=SKEYS.map(([k])=>({key:k,value:($('#s_'+k).value||'').trim()}));
+if(await run(sb.from('settings').upsert(rows,{onConflict:'key'}),'Settings saved'))await loadAll()}
+const RESTORE=['clients','projects','tasks','service_requests','invoices','expenses','services','deliverables','settings'];
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const keyOf=k=>k==='settings'?'key':'id';
+function restorePlan(d){const plan=[],problems=[];let paidSkipped=0;
+for(const k of RESTORE){if(d[k]===undefined)continue;if(!Array.isArray(d[k])){problems.push(k+' is not a list');continue}
+const have=new Set((C[k]||[]).map(x=>x[keyOf(k)]));const rows=[];let bad=0,exist=0;
+for(const x of d[k]){const id=x&&typeof x==='object'&&!Array.isArray(x)?x[keyOf(k)]:null;
+if(!id||(k!=='settings'&&!UUID.test(String(id)))){bad++;continue}
+if(k==='invoices'&&(x.status==='paid'||x.paid_at)){paidSkipped++;continue}
+if(have.has(id)){exist++;continue}rows.push(x)}
+plan.push({k,rows,exist,bad})}
+return{plan,problems,paidSkipped}}
+async function restore(){const f=$('#rf').files[0];if(!f)return toast('Choose a backup file first.');
+if(f.size>20*1024*1024)return toast('That file is too large to be a SiteSpring backup.');
+let d;try{d=JSON.parse(await f.text())}catch(e){return toast('That file is not a valid backup.')}
+if(!d||typeof d!=='object'||Array.isArray(d))return toast('That file is not a valid backup.');
+if(d._meta&&d._meta.app&&d._meta.app!=='SiteSpring')return toast('That file is not a SiteSpring backup.');
+await loadAll();
+const {plan,problems,paidSkipped}=restorePlan(d);
+if(problems.length)return toast('Backup problem: '+problems.join('; '));
+if(!plan.length)return toast('The backup has nothing this tool can restore.');
+const todo=plan.filter(p=>p.rows.length);
+if(!todo.length)return toast('Nothing to restore: every record in the file already exists.'+(paidSkipped?' ('+paidSkipped+' paid or refunded invoices are never restored.)':''));
+const msg='Restore from this backup?\n\n'+plan.map(p=>p.k+': '+p.rows.length+' to add, '+p.exist+' already exist (kept as they are)'+(p.bad?', '+p.bad+' unusable':'')).join('\n')
++(paidSkipped?'\n\nPaid or refunded invoices skipped: '+paidSkipped:'')
++'\n\nExisting records are never changed, replaced or deleted. Paid invoices, payments and admin login accounts are not restored.';
+if(!confirm(msg))return;
+let added=0,failed=0,firstErr='';
+for(const p of todo){const oc=keyOf(p.k);
+for(let i=0;i<p.rows.length;i+=50){const chunk=p.rows.slice(i,i+50);
+const r=await sb.from(p.k).upsert(chunk,{onConflict:oc,ignoreDuplicates:true}).select(oc);
+if(!r.error){added+=(r.data||[]).length;continue}
+for(const row of chunk){const one=await sb.from(p.k).upsert([row],{onConflict:oc,ignoreDuplicates:true}).select(oc);
+if(one.error){failed++;if(!firstErr)firstErr=p.k+': '+(one.error.code==='23503'?'a linked record is missing':one.error.code==='23505'?'a duplicate value already exists':one.error.message)}else added+=(one.data||[]).length}}}
+toast('Restore finished: '+added+' added'+(failed?', '+failed+' could not be restored ('+firstErr+')':'')+'. Nothing existing was changed.');await loadAll()}
+function backup(){return`<h2>Backup</h2><div class="card"><h3>Download a backup</h3><p>Downloads a JSON file that you keep privately: it contains customer information.</p><p><b>Included:</b> inquiries, clients, projects, tasks, invoices, payments, expenses, services, deliverables and settings.</p><button data-a="export">Download backup</button></div><div class="card"><h3>Restore missing records</h3><p>Choose a backup file. You will see exactly what will be added before anything happens. Existing records are never changed, replaced or deleted.</p><p><b>Restored:</b> clients, projects, tasks, inquiries, unpaid invoices, expenses, services, deliverables and settings.</p><p><b>Not restored:</b> paid or refunded invoices and all payments, because they can only be created through Mark paid and Refund, which keeps invoices and payments consistent (they remain in your backup file as a record); and admin login accounts.</p><input type="file" id="rf" accept="application/json,.json"> <button data-a="restore">Restore from file</button></div><div class="card"><h3>Admin login accounts</h3><p>Your admin account is managed by Supabase Auth and is not part of the backup, because login accounts and passwords cannot be safely copied like ordinary records. If the account were lost, it would have to be re-created and given the admin role by someone with access to the Supabase project. The role is set on the server, never from this page.</p></div>`}
+function labelCells(){document.querySelectorAll('.wrap table').forEach(t=>{const hs=[...t.querySelectorAll('th')].map(h=>h.textContent.trim());t.querySelectorAll('tr').forEach(r=>{if(r.querySelector('th')){r.classList.add('hd');return}[...r.children].forEach((td,i)=>td.setAttribute('data-label',hs[i]||''))})})}
+function render(){const items=[['dashboard','Dashboard'],...Object.keys(E).map(k=>[k,E[k].t]),...(BK?[['businesses','Businesses'],['bookings','Bookings'+((C.bk_appointments||[]).filter(x=>x.status==='pending').length?' ('+(C.bk_appointments||[]).filter(x=>x.status==='pending').length+')':'')]]:[]),['payments','Payments'],['settings','Settings'],['backup','Backup']];
+$('#nav').innerHTML='<b>SiteSpring Admin</b>'+items.map(i=>`<a data-v="${i[0]}" class="${i[0]===V?'on':''}">${i[1]}</a>`).join('')+`<a data-a="signout">Sign out</a>`;
+$('#main').innerHTML=V==='dashboard'?dash():V==='backup'?backup():V==='payments'?payments():V==='bookings'&&BK?'<div id="bk-root"></div>':V==='businesses'&&BK?'<div id="bkm-root"></div>':V==='settings'?settingsView():listHTML(V);if(V==='bookings'&&BK&&window.BKAdmin){BKR=BKAdmin.mount($('#bk-root'),{sb,founder:true,userId:user&&user.id,toast,dialog:$('#dlg'),onData:r=>{C.bk_appointments=r;const n=r.filter(x=>x.status==='pending').length,a=$('nav a[data-v=bookings]');if(a)a.textContent='Bookings'+(n?' ('+n+')':'')}})}if(V==='businesses'&&BK&&window.BKManage){BKManage.mount($('#bkm-root'),{sb,founder:true,userId:user&&user.id,toast})}labelCells()}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3000)}
+async function loadAll(){for(const t of TABLES){const r=await sb.from(t).select('*');if(r.error){toast(t+': '+r.error.message);C[t]=[]}else C[t]=r.data}
+for(const k of Object.keys(EOPT)){const r=await sb.from(k).select('*');if(!r.error){E[k]=EOPT[k];C[k]=r.data}else{delete E[k];C[k]=[]}}
+{/* Only what the two numbers need (all waiting requests + upcoming bookings), newest first, with an explicit limit: the API silently stops at 1000 rows and the old unbounded query would have hidden the newest bookings. */const d=new Date(),cut=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const r=await sb.from('bk_appointments').select('id,status,appt_date').or('status.eq.pending,appt_date.gte.'+cut).order('appt_date',{ascending:false}).limit(1000);BK=!r.error;C.bk_appointments=r.error?[]:r.data;C.bk_cut=!r.error&&r.data.length>=1000}
+C.paypal_webhook_events=[];if(PAYAPI()){const e=await sb.from('paypal_webhook_events').select('*').order('received_at',{ascending:false}).limit(50);if(!e.error)C.paypal_webhook_events=e.data}
+for(const k in E)C[k].sort((a,b)=>{const x=a[E[k].o],y=b[E[k].o],r=typeof x==='number'?x-y:String(x||'').localeCompare(String(y||''));return k==='services'?r:-r});render()}
+async function run(p,msg){const r=await p;if(r.error){const c=r.error.code,m=r.error.message||'';toast(c==='23503'?'This record is linked to other records (for example invoices, payments, projects or tasks), so it cannot be deleted.':c==='23514'?m:c==='23505'?'That already exists (duplicate).':'Error: '+m);return false}if(msg)toast(msg);return r.data||true}
+function form(k,id){const e=E[k],r=id?C[k].find(x=>x.id===id):{status:{service_requests:'new',projects:'pending',tasks:'todo',invoices:'draft'}[k],expense_date:today(),is_active:true,category:e.f.find(f=>f[0]==='category')?e.f.find(f=>f[0]==='category')[3][0]:undefined};
+$('#dlg').innerHTML=`<form id="f"><h3>${id?'Edit':'Add'} · ${e.t}</h3>${k==='invoices'&&r.status==='paid'?'<div class="note">This invoice is paid, so its status, amount and client are locked.</div>':''}`+e.f.map(([n,l,t,o,req])=>{const v=r[n]==null?'':r[n];let i;const lock=k==='invoices'&&r.status==='paid'&&['client_id','amount','status'].includes(n);
+if(t==='select'){let op=(typeof o==='function'?o():o).map(x=>Array.isArray(x)?x:[x,x]);if(k==='invoices'&&n==='status'&&!lock)op=op.filter(x=>x[0]!=='paid');if(lock&&!op.some(x=>String(x[0])===String(v)))op.push([v,v]);i=`<select name="${n}" ${req?'required':''}${lock?' disabled':''}>${req&&typeof o!=='function'?'':'<option value="">-</option>'}${op.map(x=>`<option value="${esc(x[0])}"${String(x[0])===String(v)?' selected':''}>${esc(x[1])}</option>`).join('')}</select>`}
+else if(t==='textarea')i=`<textarea name="${n}" rows="3">${esc(v)}</textarea>`;else i=`<input name="${n}" type="${t}" value="${esc(String(v).slice(0,t==='date'?10:999))}" ${req?'required':''}${lock?' disabled':''} ${t==='number'?'step="0.01" min="0"':''}>`;
+return`<label>${l}${i}</label>`}).join('')+`<button>Save</button> <button type="button" class="g" onclick="$('#dlg').close()">Cancel</button></form>`;
+$('#f').onsubmit=async ev=>{ev.preventDefault();const fd=new FormData($('#f')),o={};
+e.f.forEach(([n,,t])=>{if(!fd.has(n))return;let v=fd.get(n);o[n]=v===''?null:t==='number'?+v:n==='is_active'?v==='true':v});
+const ok=await run(id?sb.from(k).update(o).eq('id',id):sb.from(k).insert(o),'Saved');if(ok){$('#dlg').close();await loadAll()}};$('#dlg').showModal()}
+async function convert(id){const q=C.service_requests.find(x=>x.id===id);if(!q)return;
+const c=await run(sb.from('clients').insert({full_name:q.full_name,email:q.email,business_name:q.business_name}).select().single());if(!c)return;
+const p=await run(sb.from('projects').insert({client_id:c.id,project_name:q.service_type+' - '+(q.business_name||q.full_name),service_type:q.service_type}).select().single());if(!p)return;
+await run(sb.from('service_requests').update({status:'converted',client_id:c.id,project_id:p.id}).eq('id',id),'Client and project created');await loadAll()}
+async function markPaid(id){const i=C.invoices.find(x=>x.id===id);if(!i||!confirm('Mark '+i.invoice_number+' as paid ('+money(i.amount)+')? Only do this after the money has actually arrived. This records a manual payment.'))return;
+const ref=prompt('Payment reference (optional), for example a bank transfer or check number:','');if(ref===null)return;
+if(await run(sb.rpc('record_invoice_payment',{p_invoice_id:id,p_reference:ref.trim()||null}),'Payment recorded'))await loadAll()}
+async function refund(id){const i=C.invoices.find(x=>x.id===id);if(!i||i.status!=='paid')return;
+const why=prompt('Reason for refunding '+i.invoice_number+' ('+money(i.amount)+')? The invoice becomes void and its payment is kept as refunded. This does not send money; return the money to the customer yourself.','');if(why===null)return;
+if(!why.trim())return toast('A reason is required for a refund.');
+if(!confirm('Refund '+i.invoice_number+' ('+money(i.amount)+')? Recording a refund does NOT send money to the customer; you must return it yourself. This cannot be undone. To correct a mistake afterwards, create a new invoice.'))return;
+if(await run(sb.rpc('refund_invoice_payment',{p_invoice_id:id,p_reason:why.trim()}),'Refund recorded'))await loadAll()}
+function login(msg){$('#nav').innerHTML='';$('#main').innerHTML=`<div class="card" style="max-width:380px;margin:60px auto"><h2>SiteSpring Admin</h2>${msg?`<div class="note">${esc(msg)}</div>`:''}<label>Email<input id="em" type="email" autocomplete="username"></label><label>Password<input id="pw" type="password" autocomplete="current-password"></label><button data-a="login">Sign in</button></div>`}
+const isAdmin=u=>!!(u&&u.app_metadata&&u.app_metadata.role==='admin');
+async function enter(){const g=await sb.auth.getUser();user=g.data&&g.data.user;if(!isAdmin(user)){await sb.auth.signOut();return login('This account is not an authorized admin.')}await loadAll();bump()}
+async function signOut(m){try{await sb.auth.signOut()}catch(e){}C={};user=null;login(m)}
+function bump(){clearTimeout(idle);if(user)idle=setTimeout(()=>signOut('Signed out after 30 minutes of inactivity.'),1800000)}
+document.addEventListener('click',async e=>{bump();const v=e.target.closest('[data-v]');if(v){V=v.dataset.v;return render()}
+const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=b.dataset.k,id=b.dataset.id;if(a==='add')form(k);else if(a==='edit')form(k,id);else if(a==='convert')convert(id);else if(a==='paid')markPaid(id);else if(a==='paylink')payLink(id);else if(a==='followup')followUp(id);else if(a==='p2c')prospectToClient(id);else if(a==='quoteinv')quoteToInvoices(id);else if(a==='split')splitInvoice(id);else if(a==='refund')refund(id);else if(a==='savesettings')saveSettings();else if(a==='restore')restore();
+else if(a==='del'){if(confirm('Delete this record? This cannot be undone.')&&await run(sb.from(k).delete().eq('id',id),'Deleted'))loadAll()}
+else if(a==='signout')signOut();
+else if(a==='login'){const r=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(r.error)return login('Sign-in failed. Check your email and password.');enter()}
+else if(a==='export'){const x=URL.createObjectURL(new Blob([JSON.stringify({_meta:{app:'SiteSpring',format:2,created:new Date().toISOString(),counts:Object.fromEntries(Object.keys(C).map(k=>[k,(C[k]||[]).length]))},...C},null,1)],{type:'application/json'})),l=document.createElement('a');l.href=x;l.download='sitespring-backup-'+today()+'.json';l.click()}});
+document.addEventListener('keydown',e=>{bump();if(e.key==='Enter'&&e.target.id==='pw')$('[data-a=login]').click()});
+(async()=>{if(!window.supabase)return login('The Supabase library did not load (network, ad blocker, or a sandboxed preview). Open the deployed site instead.');
+if(!cfg.url||!cfg.anonKey)return login('supabase-config.js was not found next to admin.html, or it does not define url and anonKey. Check that it is deployed in the same folder.');
+sb=supabase.createClient(cfg.url,cfg.anonKey);const s=await sb.auth.getSession();if(s.data.session)enter();else login()})();
+</script></body></html>
