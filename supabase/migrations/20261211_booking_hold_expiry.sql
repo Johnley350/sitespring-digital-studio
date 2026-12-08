@@ -1,3 +1,4 @@
+-- WITHDRAWN 2026-12-07: PayPal is removed from the SiteSpring scope (docs/ROADMAP.md, docs/PAYPAL_WITHDRAWAL.md). DO NOT APPLY. Kept for history only; no production object depends on it.
 -- SiteSpring booking platform: unpaid deposit holds are released automatically, on a schedule, with a run log and a health check.
 -- STATUS: NOT APPLIED to production. Apply ONLY after 20261208, 20261209 and 20261210 are applied and verified, and only with the Founder's approval.
 -- Additive. Creates one run-log table and four functions. Schedules one job every 5 minutes ONLY if pg_cron is enabled; otherwise it creates the

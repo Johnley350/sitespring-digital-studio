@@ -5,17 +5,17 @@
 # Prints one line per suite and a final PASS/FAIL. Exit code 1 if anything fails.
 set -u; D="$(cd "$(dirname "$0")" && pwd)"; cd "$D/.."; FAIL=0; SUM=""
 run(){ local name="$1"; shift; local out; out=$("$@" 2>&1); local rc=$?; local last; last=$(echo "$out" | grep -E "^(SQL ISOLATION|ROLLBACK TEST|[0-9]+ / [0-9]+|# pass|# fail)" | tr '\n' ' '); [ $rc -ne 0 ] && { FAIL=1; echo "$out" | grep -E "^FAIL|^not ok|ERROR" | head -8; echo "--- last lines of $name:"; echo "$out" | tail -12; }; SUM="$SUM\n$( [ $rc -eq 0 ] && echo PASS || echo FAIL )  $name  ${last:-(rc=$rc)}"; }
-run "node: PayPal core"            node --test test/paypal_core.test.mjs
+# WITHDRAWN (PayPal removed 2026-12-07): run "node: PayPal core"            node --test test/paypal_core.test.mjs
 run "node: vendoring tool"         node --test test/vendor_script.test.mjs
 run "node: email sender core"      node --test test/notify_core.test.mjs
 run "node: business legal page generator" node --test test/business_legal.test.mjs
 run "node: email queue + sender against scratch DB (fake provider)" node --test test/notify_db.test.mjs
-run "SQL: payments migration apply, verify, rollback" bash test/sql/payments_apply_test.sh
-run "SQL: hold-expiry schedule, retry, monitoring, rollback (20261211)" bash test/sql/expiry_test.sh
+# WITHDRAWN (booking deposits, PayPal-only, 2026-12-07): run "SQL: payments migration apply, verify, rollback" bash test/sql/payments_apply_test.sh
+# WITHDRAWN (deposit holds need PayPal deposits, 2026-12-07): run "SQL: hold-expiry schedule, retry, monitoring, rollback (20261211)" bash test/sql/expiry_test.sh
 run "backup + restore proof" bash test/backup_restore_test.sh
-run "node: booking deposits (real DB functions + fake PayPal)" node --test test/bk_payments.test.mjs
+# WITHDRAWN (PayPal, 2026-12-07): run "node: booking deposits (real DB functions + fake PayPal)" node --test test/bk_payments.test.mjs
 run "node: invoice 25/75 split arithmetic + admin wiring" node --test test/invoice_split.test.mjs
-run "node: real-sandbox script (tested against the fake)" node --test test/paypal_sandbox_script.test.mjs
+# WITHDRAWN (PayPal, 2026-12-07): run "node: real-sandbox script (tested against the fake)" node --test test/paypal_sandbox_script.test.mjs
 run "SQL: isolation + phase 2"     bash test/sql/run.sh
 run "SQL: isolation on PRODUCTION-SHAPED schema" env BOOT=test/sql/prod_shape.sql bash test/sql/run.sh
 run "SQL: migration order + repeat (207/208/209)" bash test/sql/order_test.sh
@@ -29,10 +29,12 @@ run "browser: portal + multi-biz"  python3 test/browser/portal_and_multibiz.py
 run "browser: management screens"  python3 test/browser/manage_ui.py
 run "browser: per-business booking page + mobile" python3 test/browser/book_page.py
 run "browser: error/empty/loading states" python3 test/browser/states.py
-run "browser: booking deposits (pay page, widget, refund screen)" python3 test/browser/payments_ui.py
+# WITHDRAWN (PayPal, 2026-12-07): run "browser: booking deposits (pay page, widget, refund screen)" python3 test/browser/payments_ui.py
 run "SQL: post-apply verification script on fresh install" bash test/sql/run_verify.sh
 run "SQL: CRM prospects/quotes migration (20261207) apply, verify, security" bash test/sql/crm_apply_test.sh
 run "browser: phone-width audit (no overflow, all screens)" python3 test/browser/mobile_overflow.py
+run "SQL: six-service catalog migration (scratch: 6 checks, applied twice)" bash test/sql/six_services_test.sh
+run "browser: six-service catalog on the homepage (list, fallback, phone width)" python3 test/browser/six_services.py
 run "end-to-end: real widget + real SQL functions" bash test/e2e/run.sh
 run "deployment smoke test against local server" bash -c '(python3 -m http.server 8798 >/dev/null 2>&1 & echo $! >/tmp/smk.pid); sleep 1; bash scripts/smoke_test.sh http://localhost:8798; rc=$?; kill $(cat /tmp/smk.pid); exit $rc'
 echo -e "$SUM"; [ $FAIL = 0 ] && echo "ALL SUITES PASS" || { echo "SOME SUITES FAILED"; exit 1; }

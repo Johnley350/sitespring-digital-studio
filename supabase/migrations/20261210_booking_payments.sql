@@ -1,3 +1,4 @@
+-- WITHDRAWN 2026-12-07: PayPal is removed from the SiteSpring scope (docs/ROADMAP.md, docs/PAYPAL_WITHDRAWAL.md). DO NOT APPLY. Kept for history only; no production object depends on it.
 -- SiteSpring booking platform: OPTIONAL booking deposits paid with PayPal.
 -- STATUS: NOT APPLIED to production. Apply ONLY AFTER 20261208 and 20261209 are applied AND verified, and only with the Founder's approval.
 -- Additive. Deposits are OFF for every business until the Founder switches them on (bk_pay_settings.deposits_enabled) AND a service has a deposit amount.

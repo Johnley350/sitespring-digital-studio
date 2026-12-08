@@ -1,3 +1,4 @@
+-- WITHDRAWN 2026-12-07: PayPal is removed from the SiteSpring scope (docs/ROADMAP.md, docs/PAYPAL_WITHDRAWAL.md). DO NOT APPLY. Kept for history only; no production object depends on it.
 -- SiteSpring: PayPal online payments (SANDBOX FIRST).
 -- STATUS: NOT APPLIED to production. Review, then apply only when you are ready to start sandbox testing.
 -- Additive only: no existing column, row or policy is changed or removed.

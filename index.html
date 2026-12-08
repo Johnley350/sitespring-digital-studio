@@ -51,16 +51,12 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:#758197;font-size:.
 
 <section id="services"><div class="container"><div class="head"><div class="eyebrow">What We Do</div><h2>Digital services for growing businesses.</h2><p>Start with the service you need. We will confirm the project scope, deliverables, timeline, and quote before work begins.</p></div>
 <div class="grid3" id="serviceGrid">
-<article class="card"><div class="ico">▣</div><h3>Website Design</h3><p>Modern, responsive websites shaped around your services, customers, and goals.</p></article>
-<article class="card"><div class="ico">↗</div><h3>Website Redesign</h3><p>Refresh an outdated site with clearer content, improved layout, and a better mobile experience.</p></article>
-<article class="card"><div class="ico">⌂</div><h3>Small Business Websites</h3><p>Professional online homepages for local businesses and independent professionals.</p></article>
-<article class="card"><div class="ico">✳</div><h3>Logo Design</h3><p>Custom logo concepts and agreed final files for a recognizable business identity.</p></article>
-<article class="card"><div class="ico">◈</div><h3>Brand Identity</h3><p>Coordinated colors, typography, and visual direction for a consistent brand look.</p></article>
-<article class="card"><div class="ico">▤</div><h3>Marketing Graphics</h3><p>Social media designs, promotional graphics, flyers, and campaign visuals.</p></article>
-<article class="card"><div class="ico">▥</div><h3>Portfolio Websites</h3><p>A clean portfolio site that shows your work clearly and makes it easy for visitors to contact you.</p></article>
-<article class="card"><div class="ico">▱</div><h3>Landing Pages</h3><p>Focused pages that explain one offer clearly and guide visitors to one action.</p></article>
-<article class="card"><div class="ico">◎</div><h3>Website Content Layout</h3><p>Organize business information into clear sections that visitors can scan and understand.</p></article>
-<article class="card"><div class="ico">◇</div><h3>Mobile-Friendly Updates</h3><p>Improve navigation, spacing, readability, and layout across screen sizes.</p></article>
+<article class="card"><div class="ico">▣</div><h3>Website Builder</h3><p>Build professional websites.</p><p><a class="btn alt small" href="#contact" data-service="Website Builder">Request this service</a></p></article>
+<article class="card"><div class="ico">✳</div><h3>Logo Maker</h3><p>Create business logos.</p><p><a class="btn alt small" href="#contact" data-service="Logo Maker">Request this service</a></p></article>
+<article class="card"><div class="ico">▣</div><h3>Website Design</h3><p>Customize layouts and visual designs.</p><p><a class="btn alt small" href="#contact" data-service="Website Design">Request this service</a></p></article>
+<article class="card"><div class="ico">✳</div><h3>Brand Kit</h3><p>Create brand colors, fonts, and identity.</p><p><a class="btn alt small" href="#contact" data-service="Brand Kit">Request this service</a></p></article>
+<article class="card"><div class="ico">▤</div><h3>SEO Tools</h3><p>Improve website search visibility.</p><p><a class="btn alt small" href="#contact" data-service="SEO Tools">Request this service</a></p></article>
+<article class="card"><div class="ico">▤</div><h3>Social Media Design</h3><p>Create graphics for social media.</p><p><a class="btn alt small" href="#contact" data-service="Social Media Design">Request this service</a></p></article>
 </div></div></section>
 
 <section class="soft" id="portfolio"><div class="container"><div class="head"><div class="eyebrow">Concept Portfolio</div><h2>Examples of the direction we can create.</h2><p>These sample concepts show possible styles for different kinds of small businesses.</p></div>
@@ -102,7 +98,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:#758197;font-size:.
 <div class="field"><label for="name">Your name *</label><input id="name" name="name" autocomplete="name" required maxlength="100"></div>
 <div class="field"><label for="email">Email address *</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="150"></div>
 <div class="field"><label for="business">Business name</label><input id="business" name="business" maxlength="120"></div>
-<div class="field"><label for="service">What service do you need? *</label><select id="service" name="service" required><option value="">Choose a service</option><option>Website Design</option><option>Website Redesign</option><option>Small Business Website</option><option>Logo Design</option><option>Brand Identity</option><option>Marketing Graphics</option><option>Landing Page</option><option>Portfolio Website</option><option>Other / Not Sure Yet</option></select></div>
+<div class="field"><label for="service">What service do you need? *</label><select id="service" name="service" required><option value="">Choose a service</option><option>Website Builder</option><option>Logo Maker</option><option>Website Design</option><option>Brand Kit</option><option>SEO Tools</option><option>Social Media Design</option><option>Other / Not Sure Yet</option></select></div>
 <div class="field"><label for="budget">Estimated budget (optional)</label><select id="budget" name="budget"><option value="">Prefer to discuss</option><option>Under $250</option><option>$250–$500</option><option>$500–$1,000</option><option>$1,000+</option></select></div>
 <div class="field"><label for="timeline">Preferred timeline</label><select id="timeline" name="timeline"><option>Flexible / Let's discuss</option><option>Within 1–2 weeks</option><option>Within 3–4 weeks</option><option>More than a month</option></select></div>
 <div class="field"><label for="details">Tell us about your project *</label><textarea id="details" name="details" required maxlength="3000" placeholder="What does your business do? What would you like us to create?"></textarea></div>
@@ -196,10 +192,11 @@ const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const icons={Website:"▣",Brand:"✳",Marketing:"▤"};
 const price=(v,n)=>v==null||v===""?"Custom quote":"Starting at $"+Number(v).toLocaleString("en-US",{minimumFractionDigits:Number(v)%1?2:0,maximumFractionDigits:2})+(/^billed monthly/i.test(String(n||"").trim())?"/month":"");
 const grid=document.getElementById("serviceGrid"),select=document.getElementById("service");
-if(grid)grid.innerHTML=data.map(s=>'<article class="card"><div class="ico">'+(icons[s.category]||"◇")+'</div><h3>'+esc(String(s.name).trim())+'</h3><p>'+esc(String(s.description||"").trim())+'</p><p class="price"><strong>'+esc(price(s.price_from,s.price_note))+'</strong></p><p class="pricenote">'+esc(String(s.price_note||"Final price confirmed in a written quote.").trim())+'</p></article>').join("");
+if(grid)grid.innerHTML=data.map(s=>'<article class="card"><div class="ico">'+(icons[s.category]||"◇")+'</div><h3>'+esc(String(s.name).trim())+'</h3><p>'+esc(String(s.description||"").trim())+'</p><p class="price"><strong>'+esc(price(s.price_from,s.price_note))+'</strong></p><p class="pricenote">'+esc(String(s.price_note||"Final price confirmed in a written quote.").trim())+'</p><p><a class="btn alt small" href="#contact" data-service="'+esc(String(s.name).trim())+'">Request this service</a></p></article>').join("");
 if(select)select.innerHTML='<option value="">Choose a service</option>'+data.map(s=>'<option>'+esc(String(s.name).trim())+'</option>').join("")+'<option>Other / Not Sure Yet</option>';
 }catch(e){console.warn("Using built-in service list:",e)}
 })();
+document.addEventListener("click",function(e){const a=e.target.closest&&e.target.closest("a[data-service]");if(!a)return;const sel=document.getElementById("service");const name=a.getAttribute("data-service");if(!sel||!name)return;const hit=Array.from(sel.options).find(o=>o.text===name);if(hit)sel.value=hit.value;});
 </script>
 </body>
 </html>

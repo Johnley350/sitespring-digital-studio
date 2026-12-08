@@ -1,3 +1,5 @@
+> **WITHDRAWN 2026-12-07.** PayPal has been removed from the SiteSpring scope. This document is kept for history only. See docs/ROADMAP.md and docs/PAYPAL_WITHDRAWAL.md. Do not apply or deploy anything described here.
+
 # PayPal Business online payments (SANDBOX FIRST) - status: code written, NOT deployed, NOT tested against real PayPal
 
 ## How it works
@@ -11,7 +13,7 @@
 Manual **Mark paid** / **Refund** are unchanged. 25% deposits: draft invoice -> **Split 25/75** creates a 25% deposit invoice and a 75% balance invoice, each with its own pay link.
 
 ## Files
-`supabase/migrations/20261206_paypal_online_payments.sql` (not applied), `supabase/functions/paypal-payments/{core.mjs,index.ts}` (not deployed), `pay.html`, `pay-config.js`, `admin.html` (gated changes), `test/paypal_core.test.mjs`.
+`supabase/migrations/20261206001534_paypal_online_payments.sql` (not applied), `supabase/functions/paypal-payments/{core.mjs,index.ts}` (not deployed), `pay.html`, `pay-config.js`, `admin.html` (gated changes), `test/paypal_core.test.mjs`.
 
 ## Backend required
 GitHub Pages cannot receive webhooks or keep secrets. Backend = Supabase Edge Function (free tier). Webhook URL (after deploy): `https://jyzogizsoobgoipsuxkm.supabase.co/functions/v1/paypal-payments/webhook`, deployed with JWT verification OFF (routes validate themselves).
