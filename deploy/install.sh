@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs or updates SiteSpring on an Ubuntu server. Run as root from a copy of this project:
-#   sudo bash deploy/install.sh sitespring.example.com
+#   sudo bash deploy/install.sh sitespring-yourname.duckdns.org
 # Needs Node.js 22.13 or newer and Caddy already installed (deploy/README.md, step 2). Safe to run again: it keeps the data
 # and the settings, and only replaces the program files, the service file and the Caddy site file.
 set -euo pipefail
@@ -42,7 +42,7 @@ fi
 sed "s#__NODE__#$NODE#" "$HERE/deploy/sitespring.service" > /etc/systemd/system/sitespring.service
 # The new Caddy settings are checked before they replace the working ones.
 sed "s#__DOMAIN__#$DOMAIN#" "$HERE/deploy/Caddyfile" > /etc/caddy/Caddyfile.new
-caddy validate --config /etc/caddy/Caddyfile.new >/dev/null || { echo "The Caddy settings are not valid. The previous settings are still in use."; rm -f /etc/caddy/Caddyfile.new; exit 1; }
+caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile >/dev/null || { echo "The Caddy settings are not valid. The previous settings are still in use."; rm -f /etc/caddy/Caddyfile.new; exit 1; }
 mv /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile
 
 # Nightly backup at 03:30.
