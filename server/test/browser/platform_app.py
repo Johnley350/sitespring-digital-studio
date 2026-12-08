@@ -8,14 +8,19 @@ from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+HOSTED = os.environ.get('SITESPRING_HOSTED_URL', '').rstrip('/')  # set this to test a live site instead (see server/README.md)
 PORT = 8794
-BASE = f'http://127.0.0.1:{PORT}'
+BASE = HOSTED or f'http://127.0.0.1:{PORT}'
+RUN = os.urandom(3).hex()  # a live-site run makes its accounts and project names with this id, so it can be repeated
+TAG = f' {RUN}' if HOSTED else ''
 PNG_1PX = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')
 UUID_HASH = re.compile(r'#/projects/([0-9a-f-]{36})$')
-ALICE = ('alice@example.test', 'Alice-test-only-1')
+ALICE = (f'alice.{RUN}@example.test' if HOSTED else 'alice@example.test', 'Alice-test-only-1')
+NEW_EMAIL = f'new.{RUN}@example.test' if HOSTED else 'new@example.test'
+RENAMED = f'Brightline logo renamed{TAG}'
 ALICE_NEW_PW = 'Alice-test-only-2'
 ALICE_RESET_PW = 'Alice-test-only-3'
-FOUNDER = ('founder@sitespring.test', 'Founder-test-only-1')
+FOUNDER = (os.environ.get('SITESPRING_FOUNDER_EMAIL', ''), os.environ.get('SITESPRING_FOUNDER_PASSWORD', '')) if HOSTED else ('founder@sitespring.test', 'Founder-test-only-1')
 DATA = tempfile.mkdtemp(prefix='sitespring-ui-', dir=os.environ.get('SITESPRING_TEST_DIR') or None)
 SERVER_ENV = {**os.environ, 'SITESPRING_DATA_DIR': DATA}
 NODE_FLAGS = ['--disable-warning=ExperimentalWarning']
@@ -50,9 +55,10 @@ def start_server():
     raise RuntimeError('the server did not start; see ' + os.path.join(DATA, 'server.log'))
 
 def seed():
-    r = cli('founder', FOUNDER[0], 'Test Founder', password=FOUNDER[1])
-    if r.returncode != 0:
-        raise RuntimeError('founder setup failed: ' + (r.stderr or r.stdout))
+    if not HOSTED:  # on a live site the Founder already exists and is not made again
+        r = cli('founder', FOUNDER[0], 'Test Founder', password=FOUNDER[1])
+        if r.returncode != 0:
+            raise RuntimeError('founder setup failed: ' + (r.stderr or r.stdout))
     status, body = api('auth/signup', {'email': ALICE[0], 'password': ALICE[1], 'full_name': 'Alice Owner'})
     if status != 200:
         raise RuntimeError('client setup failed: ' + json.dumps(body))
@@ -189,7 +195,7 @@ def run():
         ok('website builder: no sideways scroll at 390 px', no_overflow(page))
 
         # ---------- Logo Maker ----------
-        create_project(page, 'logo-maker', 'Brightline logo test')
+        create_project(page, 'logo-maker', f'Brightline logo test{TAG}')
         page.fill('#fld-name', 'Brightline')
         page.select_option('#fld-shape', 'circle')
         wait_saved(page, 'logo maker')
@@ -264,15 +270,15 @@ def run():
         logo_id = None
         go(page, '#/projects')
         page.wait_for_selector('h1:has-text("Projects")')
-        logo_link = page.get_by_role('link', name='Brightline logo test', exact=True)
+        logo_link = page.get_by_role('link', name=f'Brightline logo test{TAG}', exact=True)
         logo_link.click()
         page.wait_for_selector('#fld-name')
         logo_id = project_id(page)
         page.get_by_role('button', name='Rename', exact=True).click()
-        page.fill('dialog[open] input', 'Brightline logo renamed')
+        page.fill('dialog[open] input', RENAMED)
         page.click('dialog[open] button[type=submit]')
         try:
-            page.wait_for_function("() => document.querySelector('h1') && document.querySelector('h1').textContent === 'Brightline logo renamed'")
+            page.wait_for_function("(name) => document.querySelector('h1') && document.querySelector('h1').textContent === name", arg=RENAMED)
             renamed = True
         except Exception:
             renamed = False
@@ -322,7 +328,7 @@ def run():
         go(page, '#/files')
         page.wait_for_selector('h1:has-text("Files")')
         ok('files library: lists the saved exports of this account', wait_appears(page, 'brightline-logo.svg'))
-        page.select_option('#fl-project', label='Brightline logo renamed')
+        page.select_option('#fl-project', label=RENAMED)
         page.set_input_files('#upload-input', {'name': 'library.png', 'mimeType': 'image/png', 'buffer': PNG_1PX})
         page.get_by_role('button', name='Upload file', exact=True).click()
         ok('files library: upload goes to the chosen project', wait_appears(page, 'library.png'))
@@ -383,7 +389,7 @@ def run():
         ok('founder: the deleted project is no longer found', gone)
         go(page, '#/founder')
         page.wait_for_selector('h1:has-text("Founder")')
-        row = page.locator('tr', has_text='Brightline logo renamed')
+        row = page.locator('tr', has_text=RENAMED)
         ok('founder: sees the client project in the all-projects list', row.count() == 1)
         row.locator('select').select_option('review')
         row.locator('input[type=number]').fill('250')
@@ -402,7 +408,7 @@ def run():
         sign_out(page)
         page.get_by_role('button', name='Create account', exact=True).click()
         page.fill('#auth-name', 'New Person')
-        page.fill('#auth-email', 'new@example.test')
+        page.fill('#auth-email', NEW_EMAIL)
         page.fill('#auth-password', 'New-person-1')
         page.click('form button[type=submit]')
         try:
@@ -413,27 +419,30 @@ def run():
         ok('sign-up: the new account is signed in straight away (no email step)', signed_up)
         sign_out(page)
         page.get_by_role('button', name='Forgot password', exact=True).click()
-        page.fill('#auth-email', 'new@example.test')
+        page.fill('#auth-email', NEW_EMAIL)
         page.click('form button[type=submit]')
         page.wait_for_selector('form .alert:not([hidden])')
         ok('reset by email: refused with a clear message (no email service on this server)',
            'Ask the Founder' in page.locator('form .alert').inner_text())
-        # The Founder sets a new password from the command line; the client signs in with it and the old one is refused.
-        r = cli('set-password', ALICE[0], password=ALICE_RESET_PW)
-        ok('founder reset: the command-line tool sets a new client password', r.returncode == 0, r.stderr or r.stdout)
-        page.goto(f'{BASE}/app/app.html')
-        page.wait_for_selector('#auth-email')
-        page.fill('#auth-email', ALICE[0])
-        page.fill('#auth-password', ALICE_NEW_PW)
-        page.click('form button[type=submit]')
-        try:
-            page.wait_for_selector('form .alert:not([hidden])', timeout=8000)
-            old_refused = 'not right' in page.locator('form .alert').inner_text()
-        except Exception:
-            old_refused = False
-        ok('founder reset: the old password is refused', old_refused)
-        sign_in(page, ALICE[0], ALICE_RESET_PW)
-        ok('founder reset: the client signs in with the new password', page.locator('#nav a').count() > 0)
+        if HOSTED:
+            print('SKIP founder password reset: the Founder sets a password on the server computer, so it does not run on a live site', flush=True)
+        else:
+            # The Founder sets a new password from the command line; the client signs in with it and the old one is refused.
+            r = cli('set-password', ALICE[0], password=ALICE_RESET_PW)
+            ok('founder reset: the command-line tool sets a new client password', r.returncode == 0, r.stderr or r.stdout)
+            page.goto(f'{BASE}/app/app.html')
+            page.wait_for_selector('#auth-email')
+            page.fill('#auth-email', ALICE[0])
+            page.fill('#auth-password', ALICE_NEW_PW)
+            page.click('form button[type=submit]')
+            try:
+                page.wait_for_selector('form .alert:not([hidden])', timeout=8000)
+                old_refused = 'not right' in page.locator('form .alert').inner_text()
+            except Exception:
+                old_refused = False
+            ok('founder reset: the old password is refused', old_refused)
+            sign_in(page, ALICE[0], ALICE_RESET_PW)
+            ok('founder reset: the client signs in with the new password', page.locator('#nav a').count() > 0)
         # ---------- final checks ----------
         # The browser logs every error status as 'Failed to load resource'. Those are only the three wrong-password refusals
         # (sign-in with a wrong password, reset by email, and the old password after a change), each answered 400 by the sign-in API.
@@ -442,14 +451,19 @@ def run():
         expected = [x for x in bad_responses if x[0] == 400 and (x[1].endswith('/api/auth/token') or x[1].endswith('/api/auth/reset'))]
         unexpected = [x for x in bad_responses if x not in expected]
         ok('no console errors or page errors during the whole run', not real_errors, real_errors[:5])
-        ok('only the expected sign-in refusals returned an error status', not unexpected and len(refusal_logs) == len(expected) == 3,
+        ok('only the expected sign-in refusals returned an error status', not unexpected and len(refusal_logs) == len(expected) == (2 if HOSTED else 3),
            {'unexpected': unexpected[:5], 'logged': len(refusal_logs), 'expected': len(expected)})
         ok('no native alert, confirm or prompt dialogs were used', not dialogs, dialogs)
         browser.close()
 
 if __name__ == '__main__':
     try:
-        start_server()
+        if HOSTED:
+            if not all(FOUNDER):
+                raise RuntimeError('set SITESPRING_FOUNDER_EMAIL and SITESPRING_FOUNDER_PASSWORD to test a live site')
+            print('Testing the live site at', HOSTED, '(new accounts and projects are created on it)', flush=True)
+        else:
+            start_server()
         seed()
         run()
     except Exception as e:  # report the stop instead of hiding it

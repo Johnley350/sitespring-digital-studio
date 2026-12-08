@@ -13,9 +13,11 @@ from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+HOSTED = os.environ.get('SITESPRING_HOSTED_URL', '').rstrip('/')  # set this to test a live site instead (see server/README.md)
 PORT = 8795
-BASE = f'http://127.0.0.1:{PORT}'
-ALICE = ('alice@example.test', 'Alice-test-only-1')
+BASE = HOSTED or f'http://127.0.0.1:{PORT}'
+RUN = os.urandom(3).hex()  # a live-site run makes its account with this id, so it can be repeated
+ALICE = (f'cinema.{RUN}@example.test' if HOSTED else 'alice@example.test', 'Alice-test-only-1')
 MB = 1024 * 1024
 UUID_HASH = re.compile(r'#/projects/([0-9a-f-]{36})$')
 DATA = tempfile.mkdtemp(prefix='sitespring-video-', dir=os.environ.get('SITESPRING_TEST_DIR') or None)
@@ -115,6 +117,24 @@ def open_studio(page):
 def vc(page):
     """The Cinematic Studio panel. Every control below is looked up inside it, so the page's other buttons never match."""
     return page.locator('#video-creator')
+
+def value_is(page, selector, expected, timeout=4000):
+    """True once the field at selector holds expected. The page sets some fields a moment after a click, so this waits for them."""
+    try:
+        page.wait_for_function("([s, v]) => { const el = document.querySelector(s); return !!el && el.value === v; }",
+                               arg=[selector, expected], timeout=timeout)
+        return True
+    except Exception:
+        return False
+
+def option_listed(page, select, text, timeout=8000):
+    """True once the drop-down at select lists an option containing text. The list is refreshed a moment after an upload."""
+    try:
+        page.wait_for_function("([s, t]) => [...document.querySelectorAll(s + ' option')].some(o => o.textContent.includes(t))",
+                               arg=[select, text], timeout=timeout)
+        return True
+    except Exception:
+        return False
 
 # The brightness spread of the preview's top-right corner. A photo or clip has strong contrast; the brand colour is smooth.
 SPREAD_JS = """() => {
@@ -230,7 +250,7 @@ def run():
                 ok(f'upload: {name} is uploaded from the panel', wait_toast(page, f'Uploaded {name}.'))
             ok('upload: the photos and clips appear in the scene choices',
                vc(page).locator('#vc-media-1 option', has_text='villa-lobby.jpg').count() == 1)
-            ok('upload: the music track is listed', vc(page).locator('#vc-music-file option', has_text='villa-track.mp3').count() == 1)
+            ok('upload: the music track is listed', option_listed(page, '#vc-music-file', 'villa-track.mp3'))
 
             # ---------- template, brand and fill ----------
             page.select_option('#vc-template', 'luxury-hotel')
@@ -418,21 +438,21 @@ def run():
             page.focus('#vc-sb-1')
             page.keyboard.press('ArrowRight')
             ok('storyboard: the right arrow moves scene 1 to second place',
-               page.input_value('#vc-title-2') == first and page.input_value('#vc-title-1') == second)
+               value_is(page, '#vc-title-2', first) and value_is(page, '#vc-title-1', second))
             page.keyboard.press('ArrowLeft')
-            ok('storyboard: the left arrow puts it back', page.input_value('#vc-title-1') == first)
+            ok('storyboard: the left arrow puts it back', value_is(page, '#vc-title-1', first))
             page.drag_and_drop('#vc-sb-2', '#vc-sb-1')
-            ok('storyboard: dragging scene 2 onto scene 1 moves it first', page.input_value('#vc-title-1') == second)
+            ok('storyboard: dragging scene 2 onto scene 1 moves it first', value_is(page, '#vc-title-1', second))
             page.drag_and_drop('#vc-sb-1', '#vc-sb-2')
-            ok('storyboard: dragging it back restores the order', page.input_value('#vc-title-1') == first)
+            ok('storyboard: dragging it back restores the order', value_is(page, '#vc-title-1', first))
             page.wait_for_function("() => { const s = document.querySelector('.save-state'); return !!s && /All changes saved|Unsaved/.test(s.textContent); }")
 
             create_project(page, 'brand-kit', 'Villa brand kit')
             go(page, f'#/studio/{vid_project}')
             page.wait_for_selector('#video-creator')
             page.click('#vc-brandkit')
-            ok('brand: the Brand Kit is used for the business name', page.input_value('#vc-brand') == 'Your Business', page.input_value('#vc-brand'))
-            ok('brand: the Brand Kit colour is used', page.input_value('#vc-color') == '#2563eb', page.input_value('#vc-color'))
+            ok('brand: the Brand Kit is used for the business name', value_is(page, '#vc-brand', 'Your Business'), page.input_value('#vc-brand'))
+            ok('brand: the Brand Kit colour is used', value_is(page, '#vc-color', '#2563eb'), page.input_value('#vc-color'))
 
             page.select_option('#vc-voice', 'upload')
             ok('voice: the narration controls show when the voice-over is on', vc(page).locator('#vc-voice-box').is_visible())
@@ -463,7 +483,10 @@ def run():
 
 if __name__ == '__main__':
     try:
-        start_server()
+        if HOSTED:
+            print('Testing the live site at', HOSTED, '(a new client account is created on it)', flush=True)
+        else:
+            start_server()
         seed()
         run()
     except Exception as e:  # report the stop instead of hiding it

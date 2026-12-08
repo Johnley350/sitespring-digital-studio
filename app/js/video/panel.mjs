@@ -302,9 +302,13 @@ export function createVideoPanel({ serviceKey, initial, api, user, project, save
 
   // ---------- storyboard: one tile per scene, in order. Drag a tile to a new place, or select it and press the arrow keys ----------
   const storyboardBox = h('div', { id: 'vc-storyboard', class: 'storyboard', role: 'list', 'aria-label': 'Storyboard: the scenes in order' });
+  // Thumbnails finish loading after a move, and that redraws the tiles. Keep the keyboard focus on the same scene when it does.
   function renderStoryboard() {
     if (disposed) return;
+    const focused = storyboardBox.contains(document.activeElement) ? document.activeElement.closest('[data-index]') : null;
+    const focusedIndex = focused ? focused.dataset.index : null;
     storyboardBox.replaceChildren(...video.scenes.map((s, i) => storyboardTile(s, i)));
+    if (focusedIndex !== null) storyboardBox.querySelector(`[data-index="${focusedIndex}"]`)?.focus({ preventScroll: true });
   }
   function storyboardTile(scene, i) {
     const n = i + 1;
